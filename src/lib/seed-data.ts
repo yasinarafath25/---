@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { EXTRA_PITHAS } from "./seed-catalog-extra";
 import type {
   AdminUser,
   AuditLog,
@@ -1142,6 +1143,68 @@ export function createInitialSeedState(): DatabaseState {
     },
   ];
 
+  // Extended six-season catalog (src/lib/seed-catalog-extra.ts)
+  const extraTags = new Map<string, { seasons: string[]; occasions: string[] }>();
+  EXTRA_PITHAS.forEach((x, i) => {
+    const id = `prod-x-${x.key}`;
+    extraTags.set(id, { seasons: x.seasons, occasions: x.occasions ?? [] });
+    rawProducts.push({
+      product: {
+        id,
+        category_id: x.category,
+        slug: x.key,
+        sku: `GP-X-${String(i + 1).padStart(3, "0")}`,
+        name_bn: x.name_bn,
+        name_en: x.name_en,
+        short_description_bn: x.short_bn,
+        description_bn: `${x.short_bn} অর্ডার নিশ্চিত হওয়ার পর আমাদের ঘরোয়া রান্নাঘরে তাজা তৈরি করা হয়। (নমুনা ডেমো মূল্য ও ছবি — অ্যাডমিন প্যানেল থেকে পরিবর্তনযোগ্য)`,
+        description_en: x.name_en,
+        base_price: x.price,
+        discount_price: null,
+        unit_label: x.unit,
+        weight_grams: null,
+        min_order_qty: 1,
+        max_order_qty: 20,
+        prep_time_hours: 4,
+        advance_notice_hours: 6,
+        ingredients_bn: x.ingredients,
+        allergens: x.allergens ?? [],
+        shelf_life_text: x.shelf ?? "কক্ষ তাপমাত্রায় ১২ ঘণ্টা, ফ্রিজে ২ দিন",
+        storage_instructions: "বায়ুরোধী পাত্রে রাখুন; খাওয়ার আগে হালকা গরম করে নিন।",
+        is_customizable_cake: false,
+        available_flavors: [],
+        tags: x.tags ?? ["ঘরে তৈরি", ...(x.strict ? ["শুধু মৌসুমে"] : [])],
+        is_featured: false,
+        is_bestseller: false,
+        is_active: true,
+        created_at: now,
+        updated_at: now,
+      },
+      variants: [
+        {
+          id: `var-x-${x.key}`,
+          product_id: id,
+          sku: `GP-X-${String(i + 1).padStart(3, "0")}-1`,
+          label_bn: x.unit,
+          label_en: x.unit,
+          weight_grams: null,
+          price: x.price,
+          discount_price: null,
+          stock_override: null,
+          is_default: true,
+          is_active: true,
+          sort_order: 1,
+          created_at: now,
+        },
+      ],
+      image: x.image,
+      stock: 25,
+      // Fruit-bound pitha (আম, কাঁঠাল, তাল): orderable only during its own seasons.
+      availability: x.strict ? { mode: "SEASONAL" } : undefined,
+      collections: [],
+    });
+  });
+
   const products: Product[] = [];
   const product_variants: ProductVariant[] = [];
   const product_images: ProductImage[] = [];
@@ -1154,8 +1217,9 @@ export function createInitialSeedState(): DatabaseState {
   rawProducts.forEach((entry, idx) => {
     products.push({
       ...entry.product,
-      seasons: SEED_SEASONS[entry.product.id] ?? [],
-      occasions: SEED_OCCASIONS[entry.product.id] ?? [],
+      seasons: SEED_SEASONS[entry.product.id] ?? extraTags.get(entry.product.id)?.seasons ?? [],
+      occasions:
+        SEED_OCCASIONS[entry.product.id] ?? extraTags.get(entry.product.id)?.occasions ?? [],
     });
     entry.variants.forEach((v) => product_variants.push(v));
     product_images.push({

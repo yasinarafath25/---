@@ -10,6 +10,7 @@ import type {
   ProductAvailability,
   ProductVariant,
 } from "@/types/domain";
+import { SEASONS, getCurrentSeason, isSeasonKey } from "@/lib/seasons";
 
 /**
  * Pure, deterministic e-commerce domain rules used on the server and verified by Vitest.
@@ -76,6 +77,23 @@ export function evaluateProductOrderability(
       return {
         orderable: false,
         reason_bn: "এই মৌসুমের অর্ডার সময়সীমা শেষ হয়েছে",
+      };
+    }
+    // No explicit dates: follow the product's Bengali seasons (e.g. তালের পিঠা only in শরৎ).
+    const seasons = product.seasons ?? [];
+    if (
+      !availability.available_from &&
+      !availability.available_until &&
+      seasons.length > 0 &&
+      !seasons.includes(getCurrentSeason(referenceDate))
+    ) {
+      const names = seasons
+        .filter(isSeasonKey)
+        .map((k) => `${SEASONS[k].name_bn}কালে`)
+        .join(" ও ");
+      return {
+        orderable: false,
+        reason_bn: `এই পিঠা শুধু ${names} পাওয়া যায়`,
       };
     }
   }

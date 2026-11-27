@@ -22,8 +22,10 @@ async function resetDatabase() {
 }
 
 import { Repository } from "@/lib/repositories/store";
+import { SEASON_KEYS, seasonOrder, seasonRank } from "@/lib/seasons";
 import {
   calculateZoneDeliveryCharge,
+  evaluateProductOrderability,
   canTransitionOrderStatus,
   isProductPerishable,
   roleHasPermission,
@@ -360,28 +362,39 @@ describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
 
   it("11. Shop lists the current Bengali season first, then the next seasons in order, year-round last", async () => {
     const actor = { userId: "admin-1", role: "SUPER_ADMIN" };
-    const ids = async () =>
-      (await Repository.queryProducts({ pageSize: 100 })).items.map((p) => p.id);
+    const listed = async () => (await Repository.queryProducts({ pageSize: 500 })).items;
 
-    // বর্ষা: only the teler pitha combo is tagged borsha → it must come first.
-    await Repository.updateSiteSettings({ season_override: "borsha" }, actor);
-    const borsha = await ids();
-    expect(borsha[0]).toBe("prod-jhuri-pakan");
-
-    // শীত: every winter pitha comes before the হেমন্ত-only / later-season items,
-    // and year-round products (no season) are at the very end.
-    await Repository.updateSiteSettings({ season_override: "sheet" }, actor);
-    const sheet = await ids();
-    const winter = ["prod-bhapa-pitha", "prod-patishapta", "prod-dudh-chitoi", "prod-puli-pitha", "prod-nakshi-pitha", "prod-winter-box"];
-    expect(new Set(sheet.slice(0, winter.length))).toEqual(new Set(winter));
-    const yearRound = ["prod-beni-jhuri", "prod-custom-cake", "prod-tea-cake", "prod-eid-gift-box"];
-    expect(new Set(sheet.slice(-yearRound.length))).toEqual(new Set(yearRound));
+    for (const season of ["borsha", "sheet", "shorot"] as const) {
+      await Repository.updateSiteSettings({ season_override: season }, actor);
+      const order = seasonOrder(season);
+      const ranks = (await listed()).map((p) => seasonRank(p.seasons, order));
+      expect(ranks[0]).toBe(0); // a pitha of the current season is first
+      expect([...ranks].sort((a, b) => a - b)).toEqual(ranks); // never goes backwards
+      expect(ranks[ranks.length - 1]).toBe(6); // year-round items last
+    }
 
     // Season and occasion filters
-    const eid = (await Repository.queryProducts({ occasion: "eid" })).items.map((p) => p.id);
-    expect(eid).toEqual(["prod-eid-gift-box"]);
-    const hemonto = (await Repository.queryProducts({ season: "hemonto" })).items.map((p) => p.id);
-    expect(hemonto).toContain("prod-nabanna-dala");
-    expect(hemonto).not.toContain("prod-nakshi-pitha");
+    const eid = (await Repository.queryProducts({ occasion: "eid", pageSize: 500 })).items;
+    expect(eid.map((p) => p.id)).toContain("prod-eid-gift-box");
+    expect(eid.every((p) => p.occasions.includes("eid"))).toBe(true);
+    const hemonto = (await Repository.queryProducts({ season: "hemonto", pageSize: 500 })).items;
+    expect(hemonto.map((p) => p.id)).toContain("prod-nabanna-dala");
+    expect(hemonto.every((p) => p.seasons.includes("hemonto"))).toBe(true);
+  });
+
+  it("12. Every one of the six seasons offers at least 20 pithas", async () => {
+    const all = (await Repository.queryProducts({ pageSize: 500 })).items;
+    for (const season of SEASON_KEYS) {
+      expect(all.filter((p) => p.seasons.includes(season)).length).toBeGreaterThanOrEqual(20);
+    }
+  });
+
+  it("13. Fruit-bound pitha (তালের পিঠা) can only be ordered in its own season", async () => {
+    const product = (await Repository.getProductById("prod-x-taler-bora"))!;
+    const inShorot = evaluateProductOrderability(product, product.inventory, product.availability, new Date("2026-09-01T06:00:00Z"));
+    const inWinter = evaluateProductOrderability(product, product.inventory, product.availability, new Date("2026-12-20T06:00:00Z"));
+    expect(inShorot.orderable).toBe(true);
+    expect(inWinter.orderable).toBe(false);
+    expect(inWinter.reason_bn).toContain("শরৎকালে");
   });
 });

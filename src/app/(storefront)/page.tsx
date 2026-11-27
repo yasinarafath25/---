@@ -154,53 +154,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 1b. SEASON-FIRST SHELVES — six Bengali seasons starting with the current one */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8" aria-labelledby="season-shelves-title">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#B65F3D] mb-1">
-              ষড়ঋতুর পিঠা • এখন {SEASONS[currentSeason].name_bn}কাল
-            </p>
-            <h2 id="season-shelves-title" className="text-2xl sm:text-3xl font-bold text-[#29251F]">
-              ঋতু অনুযায়ী পিঠা
-            </h2>
-            <p className="text-sm text-[#777064] mt-1">
-              চলতি ঋতুর পিঠা সবার আগে, তারপর পরের ঋতুগুলো একে একে।
-            </p>
-          </div>
-          <Link href="/seasons">
-            <Button variant="outline">
-              ছয় ঋতুর পিঠার পঞ্জিকা
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
-        </div>
-        <SeasonShelves order={seasonRotation} products={allProducts} limitPerSeason={4} dedupe />
-      </section>
-
-      {/* 1c. OCCASIONS — Eid, wedding, Boishakh … one after another */}
-      <section className="bg-[#F5ECDC] border-y border-[#E9DFD0] py-14 md:py-16" aria-labelledby="occasion-shelves-title">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#B65F3D] mb-1">
-                উৎসব ও অনুষ্ঠান
-              </p>
-              <h2 id="occasion-shelves-title" className="text-2xl sm:text-3xl font-bold text-[#29251F]">
-                ঈদ, বিয়ে ও অনুষ্ঠানের পিঠা
-              </h2>
-            </div>
-            <Link href="/occasions">
-              <Button variant="outline">
-                সব অনুষ্ঠান দেখুন
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
-          <OccasionShelves products={allProducts} limitPerOccasion={4} />
-        </div>
-      </section>
-
       {/* 2. CATEGORIES — Unboxed Heritage Plated Index with Handcrafted Alpana Divider */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-11 space-y-3">
@@ -239,6 +192,53 @@ export default async function HomePage() {
               </span>
             </Link>
           ))}
+        </div>
+      </section>
+
+      {/* 2b. SEASON-FIRST SHELVES — six Bengali seasons starting with the current one */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8" aria-labelledby="season-shelves-title">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#B65F3D] mb-1">
+              ষড়ঋতুর পিঠা • এখন {SEASONS[currentSeason].name_bn}কাল
+            </p>
+            <h2 id="season-shelves-title" className="text-2xl sm:text-3xl font-bold text-[#29251F]">
+              ঋতু অনুযায়ী পিঠা
+            </h2>
+            <p className="text-sm text-[#777064] mt-1">
+              চলতি ঋতুর পিঠা সবার আগে, তারপর পরের ঋতুগুলো একে একে।
+            </p>
+          </div>
+          <Link href="/seasons">
+            <Button variant="outline">
+              ছয় ঋতুর পিঠার পঞ্জিকা
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Link>
+        </div>
+        <SeasonShelves order={seasonRotation} products={allProducts} layout="row" limitPerSeason={20} />
+      </section>
+
+      {/* 2c. OCCASIONS — Eid, wedding, Boishakh … one after another */}
+      <section className="bg-[#F5ECDC] border-y border-[#E9DFD0] py-14 md:py-16" aria-labelledby="occasion-shelves-title">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#B65F3D] mb-1">
+                উৎসব ও অনুষ্ঠান
+              </p>
+              <h2 id="occasion-shelves-title" className="text-2xl sm:text-3xl font-bold text-[#29251F]">
+                ঈদ, বিয়ে ও অনুষ্ঠানের পিঠা
+              </h2>
+            </div>
+            <Link href="/occasions">
+              <Button variant="outline">
+                সব অনুষ্ঠান দেখুন
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+          <OccasionShelves products={allProducts} layout="row" limitPerOccasion={8} />
         </div>
       </section>
 

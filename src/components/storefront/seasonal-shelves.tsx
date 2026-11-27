@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ProductCard } from "@/components/storefront/product-card";
+import { ScrollRow } from "@/components/storefront/scroll-row";
 import {
   OCCASIONS,
   OCCASION_KEYS,
@@ -11,6 +12,54 @@ import {
 import { toBengaliDigits } from "@/lib/utils";
 import type { ProductWithDetails } from "@/types/domain";
 
+type ShelfLayout = "grid" | "row";
+
+/** Grid (full pages) or a horizontally scrolling row (homepage, 20+ items per shelf). */
+function ShelfItems({
+  items,
+  layout,
+  label,
+  total,
+  moreHref,
+}: {
+  items: ProductWithDetails[];
+  layout: ShelfLayout;
+  label: string;
+  total: number;
+  moreHref: string;
+}) {
+  if (layout === "row") {
+    return (
+      <ScrollRow label={label}>
+        {items.map((p) => (
+          <div key={p.id} role="listitem" className="w-64 sm:w-72 shrink-0 snap-start">
+            <ProductCard product={p} />
+          </div>
+        ))}
+        {total > items.length && (
+          <div role="listitem" className="w-48 shrink-0 snap-start">
+            <Link
+              href={moreHref}
+              className="h-full min-h-64 flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[#D9CCB8] bg-white text-center p-4 font-bold text-[#245C45] hover:border-[#245C45] hover:bg-[#FFF8ED]"
+            >
+              <span className="text-3xl">+{toBengaliDigits(total - items.length)}</span>
+              <span className="text-sm">আরও পিঠা দেখুন</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        )}
+      </ScrollRow>
+    );
+  }
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {items.map((p) => (
+        <ProductCard key={p.id} product={p} />
+      ))}
+    </div>
+  );
+}
+
 const STEP_LABEL = ["এখন চলছে", "পরবর্তী ঋতু", "এরপর আসছে", "আসছে", "আসছে", "আসছে"];
 
 /** Six Bengali seasons in rotation order: current → next → … */
@@ -20,6 +69,7 @@ export function SeasonShelves({
   limitPerSeason,
   showEmpty = false,
   dedupe = false,
+  layout = "grid",
   headingLevel = "h3",
 }: {
   order: SeasonKey[];
@@ -28,6 +78,7 @@ export function SeasonShelves({
   showEmpty?: boolean;
   /** Show each product only once, under the nearest of its seasons (homepage). */
   dedupe?: boolean;
+  layout?: ShelfLayout;
   headingLevel?: "h2" | "h3";
 }) {
   const H = headingLevel;
@@ -76,6 +127,7 @@ export function SeasonShelves({
                   </span>
                   <span className="text-xs text-[#777064]">
                     {season.months_bn} • {season.range_bn}
+                    {items.length > 0 ? ` • ${toBengaliDigits(items.length)} রকম পিঠা` : ""}
                   </span>
                 </div>
                 <H
@@ -107,11 +159,7 @@ export function SeasonShelves({
                 ।
               </p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {shown.map((p) => (
-                  <ProductCard key={p.id} product={p} />
-                ))}
-              </div>
+              <ShelfItems items={shown} layout={layout} label={`${season.name_bn}কালের পিঠা`} total={items.length} moreHref={`/seasons#season-${key}`} />
             )}
           </section>
         );
@@ -126,12 +174,14 @@ export function OccasionShelves({
   limitPerOccasion,
   showEmpty = false,
   only,
+  layout = "grid",
   headingLevel = "h3",
 }: {
   products: ProductWithDetails[];
   limitPerOccasion?: number;
   showEmpty?: boolean;
   only?: OccasionKey[];
+  layout?: ShelfLayout;
   headingLevel?: "h2" | "h3";
 }) {
   const H = headingLevel;
@@ -188,11 +238,7 @@ export function OccasionShelves({
                 ।
               </p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {shown.map((p) => (
-                  <ProductCard key={p.id} product={p} />
-                ))}
-              </div>
+              <ShelfItems items={shown} layout={layout} label={occ.name_bn} total={items.length} moreHref={`/occasions#occasion-${key}`} />
             )}
           </section>
         );
