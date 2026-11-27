@@ -1,3 +1,5 @@
+import { PITHA_PHOTOS } from "@/lib/pitha-photos";
+import { EXTRA_PITHAS } from "@/lib/seed-catalog-extra";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,6 +10,12 @@ import {
   KanthaStitchRule,
   TerracottaCornerMotif,
 } from "@/components/brand/bengali-motifs";
+
+const PITHA_NAMES: Record<string, string> = {
+  ...Object.fromEntries(EXTRA_PITHAS.map((p) => [p.key, p.name_bn])),
+  "mochmoche-teler-o-pakan-pitha": "মচমচে তেলের ও পাকান পিঠা",
+  "nabanna-o-boishakhi-utsab-dala": "নবান্ন ও বৈশাখী উৎসব ডালা",
+};
 
 export const metadata: Metadata = {
   title: "আমাদের গল্প — ঘরের রান্নাঘর থেকে আপনার টেবিলে",
@@ -114,6 +122,39 @@ export default async function AboutPage() {
           </div>
         </div>
       </div>
+
+      <section id="photo-credits" className="scroll-mt-24 rounded-lg border border-[#E9DFD0] bg-white p-6 sm:p-8 space-y-3">
+        <h2 className="text-xl font-bold text-[#245C45]">ছবির কৃতজ্ঞতা</h2>
+        <p className="text-sm text-[#777064] leading-relaxed">
+          অনেক পিঠার ছবি উইকিমিডিয়া কমন্সের আলোকচিত্রীদের তোলা, মুক্ত লাইসেন্সে ব্যবহৃত (প্রয়োজনে ক্রপ ও ছোট করা হয়েছে)।
+          আমাদের রান্নাঘরের নিজস্ব ছবি এলে সেগুলো বদলে দেওয়া হবে। প্রত্যেক আলোকচিত্রীকে ধন্যবাদ।
+        </p>
+        <details className="group">
+          <summary className="cursor-pointer text-sm font-semibold text-[#B65F3D] hover:underline">
+            {Object.keys(PITHA_PHOTOS).length}টি ছবির তালিকা দেখুন
+          </summary>
+          <ul className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2 text-xs text-[#5E574C]">
+            {Object.entries(PITHA_PHOTOS).map(([key, c]) => (
+              <li key={key}>
+                <span className="font-semibold text-[#245C45]">{PITHA_NAMES[key] ?? key}</span>
+                {" — "}
+                <a href={c.page} target="_blank" rel="noopener noreferrer" className="underline hover:text-[#B65F3D]">
+                  {c.title}
+                </a>
+                {", "}
+                {c.artist},{" "}
+                {c.licenseUrl ? (
+                  <a href={c.licenseUrl} target="_blank" rel="noopener noreferrer license" className="underline hover:text-[#B65F3D]">
+                    {c.license}
+                  </a>
+                ) : (
+                  c.license
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      </section>
     </div>
   );
 }

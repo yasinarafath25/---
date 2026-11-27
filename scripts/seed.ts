@@ -8,6 +8,7 @@
  * SEED_ADMIN_PASSWORD are set (otherwise use `npm run admin:create`).
  */
 import { drizzle } from "drizzle-orm/node-postgres";
+import { and, eq, like, ne, or } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "../src/lib/db/schema";
 import { insertMissing } from "../src/lib/db/state-sync";
@@ -43,6 +44,43 @@ async function main() {
   const db = drizzle({ client: pool, schema });
   try {
     const counts = await db.transaction((tx) => insertMissing(tx, state));
+    // Upgrade seed sample photos / old illustrations to each pitha's real photo —
+    // only rows still flagged is_placeholder (never an admin upload).
+    const photos = state.product_images.filter((img) => img.url.startsWith("/images/pitha/"));
+    let upgraded = 0;
+    for (const img of photos) {
+      const res = await db
+        .update(schema.product_images)
+        .set({ url: img.url })
+        .where(
+          and(
+            eq(schema.product_images.product_id, img.product_id),
+            eq(schema.product_images.is_placeholder, true),
+            ne(schema.product_images.url, img.url),
+            or(like(schema.product_images.url, "/images/products/%"), like(schema.product_images.url, "/images/pitha/%.webp"))
+          )
+        )
+        .returning({ id: schema.product_images.id });
+      upgraded += res.length;
+    }
+    // Pitha whose photo was dropped go back to their sample photo.
+    const fallbacks = state.product_images.filter((img) => img.url.startsWith("/images/products/"));
+    for (const img of fallbacks) {
+      const res = await db
+        .update(schema.product_images)
+        .set({ url: img.url })
+        .where(
+          and(
+            eq(schema.product_images.product_id, img.product_id),
+            eq(schema.product_images.is_placeholder, true),
+            like(schema.product_images.url, "/images/pitha/%.webp")
+          )
+        )
+        .returning({ id: schema.product_images.id });
+      upgraded += res.length;
+    }
+    if (upgraded) console.log(`✓ ${upgraded} placeholder images updated to real pitha photos`);
+
     const added = Object.entries(counts).filter(([, n]) => n > 0);
     if (added.length === 0) {
       console.log("✓ Seed: everything already present — nothing changed.");

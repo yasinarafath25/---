@@ -222,6 +222,10 @@ export function StorefrontFooter({ settings }: { settings: SiteSettings }) {
             >
               lipighor.com
             </a>
+            {" · "}
+            <a href="/about#photo-credits" className="underline hover:text-white">
+              ছবির কৃতজ্ঞতা
+            </a>
           </p>
         </div>
       </div>

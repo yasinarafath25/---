@@ -1,3 +1,4 @@
+import { PITHA_PHOTOS } from "./pitha-photos";
 import crypto from "node:crypto";
 import { EXTRA_PITHAS } from "./seed-catalog-extra";
 import type {
@@ -723,7 +724,7 @@ export function createInitialSeedState(): DatabaseState {
         updated_at: now,
       },
       variants: [],
-      image: "/images/products/teler-pakan-pitha.jpg",
+      image: "/images/pitha/mochmoche-teler-o-pakan-pitha.jpg",
       stock: 25,
       availability: { mode: "YEAR_ROUND" },
       collections: ["pohela-boishakh", "nabanna-utsab"],
@@ -1043,7 +1044,7 @@ export function createInitialSeedState(): DatabaseState {
         updated_at: now,
       },
       variants: [],
-      image: "/images/products/puli-pitha.jpg",
+      image: "/images/pitha/nabanna-o-boishakhi-utsab-dala.jpg",
       stock: 10,
       availability: { mode: "YEAR_ROUND" },
       collections: ["nabanna-utsab", "pohela-boishakh", "special-occasions"],
@@ -1197,7 +1198,9 @@ export function createInitialSeedState(): DatabaseState {
           created_at: now,
         },
       ],
-      image: x.image,
+      // Real photo of this pitha (Wikimedia Commons, credited on /about) when we
+      // have one; otherwise the closest sample photo until the kitchen's own shot.
+      image: PITHA_PHOTOS[x.key] ? `/images/pitha/${x.key}.jpg` : x.image,
       stock: 25,
       // Fruit-bound pitha (আম, কাঁঠাল, তাল): orderable only during its own seasons.
       availability: x.strict ? { mode: "SEASONAL" } : undefined,
