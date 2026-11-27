@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/shop", url.origin));
   }
 
-  const order = Repository.getOrderById(orderId);
+  const order = (await Repository.getOrderById(orderId));
   if (!order) {
     return NextResponse.redirect(new URL("/shop", url.origin));
   }
@@ -36,13 +36,13 @@ export async function GET(request: Request) {
   }
 
   if (status !== "success" || !paymentID) {
-    Repository.recordGatewayVerification({
+    (await Repository.recordGatewayVerification({
       orderId: order.id,
       provider: "BKASH",
       status: "FAILED",
       providerPaymentId: paymentID,
       failureReason: `bKash callback status: ${status || "cancelled"}`,
-    });
+    }));
     return NextResponse.redirect(
       new URL(
         `/order-success/${encodeURIComponent(order.order_number)}?payment=failed`,
@@ -53,13 +53,13 @@ export async function GET(request: Request) {
 
   const verification = await verifyBkashCallback(paymentID, order.total_amount);
   if (verification.verified) {
-    Repository.recordGatewayVerification({
+    (await Repository.recordGatewayVerification({
       orderId: order.id,
       provider: "BKASH",
       status: "PAID",
       providerPaymentId: paymentID,
       providerTrxId: verification.trxID ?? null,
-    });
+    }));
     return NextResponse.redirect(
       new URL(
         `/order-success/${encodeURIComponent(order.order_number)}?payment=paid`,
@@ -68,13 +68,13 @@ export async function GET(request: Request) {
     );
   }
 
-  Repository.recordGatewayVerification({
+  (await Repository.recordGatewayVerification({
     orderId: order.id,
     provider: "BKASH",
     status: "FAILED",
     providerPaymentId: paymentID,
     failureReason: verification.reason ?? "Verification failed",
-  });
+  }));
 
   return NextResponse.redirect(
     new URL(

@@ -1,9 +1,16 @@
 import "server-only";
-import fs from "node:fs";
-import path from "node:path";
 import crypto from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { desc, sql } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+import { audit_logs as auditLogsTable } from "@/lib/db/schema";
 import {
-  createInitialSeedState,
+  ALL_TABLES,
+  loadTables,
+  persistDiff,
+  type TableName,
+} from "@/lib/db/state-sync";
+import {
   hashPasswordSync,
   verifyPasswordSync,
   type DatabaseState,
@@ -19,6 +26,7 @@ import {
   validateRequestedDeliveryDate,
 } from "@/lib/services/ecommerce-engine";
 import { generateOrderNumber, normalizeBDPhone, slugify } from "@/lib/utils";
+import { getCurrentSeason, seasonOrder, seasonRank } from "@/lib/seasons";
 import type {
   AdminDashboardMetrics,
   AdminRole,
@@ -45,66 +53,107 @@ import type {
   SiteSettings,
 } from "@/types/domain";
 
-const DATA_FILE =
-  process.env.LOCAL_STORE_PATH ||
-  path.join(process.cwd(), "data", "local-store.json");
-
-/**
- * In-memory cache of the local JSON store. Previously every Repository call
- * re-read and re-parsed the whole file (dozens of times per page). The cache is
- * invalidated when the file's mtime/size changes on disk (e.g. `npm run seed:reset`)
- * and whenever a Repository method throws, so a half-applied mutation is
- * never kept in memory.
+/*
+ * ─── PostgreSQL unit of work ────────────────────────────────────────────────
+ * The repository's business rules below are written against an in-memory
+ * `DatabaseState`. Each public call runs inside a context that holds exactly
+ * the tables that method needs, loaded from PostgreSQL:
+ *
+ *  - Reads: tables are loaded in parallel, no locks.
+ *  - Writes (any method that calls `saveStore`): the call is re-run inside a
+ *    transaction holding a global advisory lock, then only changed rows are
+ *    written (`persistDiff`). Writes are therefore serialised — stock
+ *    deduction, coupon usage and order numbers can never race.
+ *  - Which tables a method touches is discovered on its first call (touching
+ *    an unloaded table aborts and retries with that table added) and then
+ *    remembered for the life of the process.
  */
-let cachedState: DatabaseState | null = null;
-let cachedStamp = "";
+type UnitOfWork = { state: DatabaseState; dirty: boolean };
+const unitOfWork = new AsyncLocalStorage<UnitOfWork>();
+const WRITE_LOCK_ID = 7316; // pg_advisory_xact_lock key for this app
 
-function fileStamp(): string {
-  const st = fs.statSync(DATA_FILE, { bigint: true });
-  return `${st.ino}:${st.mtimeNs}:${st.size}`;
+class NeedTable extends Error {
+  constructor(public table: TableName) {
+    super(`table ${table} not loaded`);
+  }
+}
+
+const TABLE_SET = new Set<string>(ALL_TABLES);
+
+function stateProxy(target: Partial<DatabaseState>): DatabaseState {
+  return new Proxy(target as DatabaseState, {
+    get(t, prop, receiver) {
+      if (typeof prop === "string" && TABLE_SET.has(prop) && !(prop in t)) {
+        throw new NeedTable(prop as TableName);
+      }
+      return Reflect.get(t, prop, receiver);
+    },
+  });
 }
 
 function ensureStoreLoaded(): DatabaseState {
-  if (cachedState) {
-    try {
-      if (fileStamp() === cachedStamp) return cachedState;
-    } catch {
-      // file removed: fall through and recreate
+  const uow = unitOfWork.getStore();
+  if (!uow) throw new Error("Repository used outside of a unit of work");
+  return uow.state;
+}
+
+function saveStore(_state: DatabaseState): void {
+  void _state;
+  const uow = unitOfWork.getStore();
+  if (uow) uow.dirty = true;
+}
+
+const tablesByMethod = new Map<string, Set<TableName>>();
+const writerMethods = new Set<string>();
+
+async function runUnitOfWork(
+  name: string,
+  fn: (...a: unknown[]) => unknown,
+  args: unknown[]
+): Promise<unknown> {
+  const db = getDb();
+  let tables = tablesByMethod.get(name);
+  if (!tables) {
+    tables = new Set<TableName>();
+    tablesByMethod.set(name, tables);
+  }
+
+  if (!writerMethods.has(name)) {
+    const base = await loadTables(db, tables);
+    for (let attempt = 0; attempt <= ALL_TABLES.length; attempt++) {
+      const working = structuredClone(base);
+      const uow: UnitOfWork = { state: stateProxy(working), dirty: false };
+      try {
+        const out = unitOfWork.run(uow, () => fn(...args));
+        if (!uow.dirty) return out;
+        writerMethods.add(name); // it writes: redo inside a locked transaction
+        break;
+      } catch (err) {
+        if (!(err instanceof NeedTable)) throw err;
+        tables.add(err.table);
+        Object.assign(base, await loadTables(db, [err.table]));
+      }
     }
   }
-  const dir = path.dirname(DATA_FILE);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  if (!fs.existsSync(DATA_FILE)) {
-    const serialized = JSON.stringify(createInitialSeedState(), null, 2);
-    fs.writeFileSync(DATA_FILE, serialized, "utf8");
-    // Parse back so the cache never shares objects with seed-data module constants
-    cachedState = JSON.parse(serialized) as DatabaseState;
-    cachedStamp = fileStamp();
-    return cachedState;
-  }
-  const raw = fs.readFileSync(DATA_FILE, "utf8");
-  cachedState = JSON.parse(raw) as DatabaseState;
-  cachedStamp = fileStamp();
-  return cachedState;
-}
 
-function invalidateStoreCache(): void {
-  cachedState = null;
-  cachedStamp = "";
-}
-
-function saveStore(state: DatabaseState): void {
-  const dir = path.dirname(DATA_FILE);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  const tempPath = `${DATA_FILE}.tmp`;
-  fs.writeFileSync(tempPath, JSON.stringify(state, null, 2), "utf8");
-  fs.renameSync(tempPath, DATA_FILE);
-  cachedState = state;
-  cachedStamp = fileStamp();
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${WRITE_LOCK_ID})`);
+    const before = await loadTables(tx, tables, true);
+    for (let attempt = 0; attempt <= ALL_TABLES.length; attempt++) {
+      const working = structuredClone(before);
+      const uow: UnitOfWork = { state: stateProxy(working), dirty: false };
+      try {
+        const out = unitOfWork.run(uow, () => fn(...args));
+        if (uow.dirty) await persistDiff(tx, tables, before, working);
+        return out;
+      } catch (err) {
+        if (!(err instanceof NeedTable)) throw err; // rolls the transaction back
+        tables.add(err.table);
+        Object.assign(before, await loadTables(tx, [err.table], true));
+      }
+    }
+    throw new Error(`Could not resolve tables for ${name}`);
+  });
 }
 
 function enrichProduct(
@@ -473,6 +522,10 @@ const RepositoryImpl = {
     bestsellerOnly?: boolean;
     includeInactive?: boolean;
     sort?: "featured" | "price_asc" | "price_desc" | "newest";
+    /** Only products of this Bengali season (SeasonKey). */
+    season?: string;
+    /** Only products for this occasion (OccasionKey). */
+    occasion?: string;
     page?: number;
     pageSize?: number;
   }): {
@@ -494,6 +547,12 @@ const RepositoryImpl = {
       list = list.filter((p) =>
         p.collection_slugs.includes(filters.collectionSlug!)
       );
+    }
+    if (filters?.season) {
+      list = list.filter((p) => (p.seasons ?? []).includes(filters.season!));
+    }
+    if (filters?.occasion) {
+      list = list.filter((p) => (p.occasions ?? []).includes(filters.occasion!));
     }
     if (filters?.featuredOnly) {
       list = list.filter((p) => p.is_featured);
@@ -540,8 +599,14 @@ const RepositoryImpl = {
     } else if (sort === "newest") {
       list.sort((a, b) => b.created_at.localeCompare(a.created_at));
     } else {
+      // Season-first: current Bengali season → next → … (6 steps) → year-round,
+      // then bestsellers/featured within each season.
+      const order = seasonOrder(
+        getCurrentSeason(new Date(), state.site_settings.season_override)
+      );
       list.sort(
         (a, b) =>
+          seasonRank(a.seasons, order) - seasonRank(b.seasons, order) ||
           Number(b.is_bestseller) - Number(a.is_bestseller) ||
           Number(b.is_featured) - Number(a.is_featured)
       );
@@ -602,6 +667,8 @@ const RepositoryImpl = {
       is_customizable_cake: boolean;
       available_flavors: string[];
       tags: string[];
+      seasons?: string[];
+      occasions?: string[];
       is_featured: boolean;
       is_bestseller: boolean;
       is_active: boolean;
@@ -652,6 +719,8 @@ const RepositoryImpl = {
       is_customizable_cake: input.is_customizable_cake,
       available_flavors: input.available_flavors,
       tags: input.tags,
+      seasons: input.seasons ?? (existingIdx >= 0 ? state.products[existingIdx].seasons ?? [] : []),
+      occasions: input.occasions ?? (existingIdx >= 0 ? state.products[existingIdx].occasions ?? [] : []),
       is_featured: input.is_featured,
       is_bestseller: input.is_bestseller,
       is_active: input.is_active,
@@ -2151,24 +2220,35 @@ const RepositoryImpl = {
   },
 };
 
-type RepositoryApi = typeof RepositoryImpl;
+type RepositoryImplApi = typeof RepositoryImpl;
+type AsyncApi<T> = {
+  [K in keyof T]: T[K] extends (...a: infer A) => infer R
+    ? (...a: A) => Promise<Awaited<R>>
+    : never;
+};
+export type RepositoryApi = AsyncApi<RepositoryImplApi>;
 
-/**
- * - Returns a structured clone of every result so callers never hold live
- *   references into the cached state (same semantics as re-reading the file).
- * - Drops the in-memory cache if any method throws mid-mutation.
- */
-export const Repository: RepositoryApi = Object.fromEntries(
-  Object.entries(RepositoryImpl).map(([name, fn]) => [
-    name,
-    (...args: unknown[]) => {
-      try {
-        const out = (fn as (...a: unknown[]) => unknown).apply(RepositoryImpl, args);
-        return out === undefined || out === null ? out : structuredClone(out);
-      } catch (err) {
-        invalidateStoreCache();
-        throw err;
-      }
-    },
-  ])
-) as RepositoryApi;
+/** Every repository method is async and backed by PostgreSQL. */
+export const Repository: RepositoryApi = {
+  ...(Object.fromEntries(
+    Object.entries(RepositoryImpl).map(([name, fn]) => [
+      name,
+      (...args: unknown[]) =>
+        runUnitOfWork(name, fn as (...a: unknown[]) => unknown, args),
+    ])
+  ) as RepositoryApi),
+
+  /** Audit log can grow large — read only the newest rows straight from SQL. */
+  async getAuditLogs(limit = 50) {
+    const rows = await getDb()
+      .select()
+      .from(auditLogsTable)
+      .orderBy(desc(auditLogsTable.created_at))
+      .limit(limit);
+    return rows.map((r) => ({
+      ...r,
+      metadata: (r.metadata ?? {}) as Record<string, unknown>,
+      created_at: r.created_at.toISOString(),
+    }));
+  },
+};

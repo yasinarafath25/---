@@ -26,7 +26,7 @@ export default async function AdminDeliveryZonesPage({
   if (!perm.allowed) return <AdminAccessDenied role={perm.adminRole} />;
 
   const sp = await searchParams;
-  const zones = Repository.getDeliveryZones(true);
+  const zones = (await Repository.getDeliveryZones(true));
   const editing = sp.edit ? zones.find((z) => z.id === sp.edit) : undefined;
 
   return (

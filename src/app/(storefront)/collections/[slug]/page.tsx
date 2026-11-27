@@ -14,7 +14,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const data = Repository.getCollectionBySlug(slug);
+  const data = (await Repository.getCollectionBySlug(slug));
   if (!data) return { title: "মৌসুমী কালেকশন" };
   return {
     title: data.collection.title_bn,
@@ -28,11 +28,11 @@ export default async function SeasonalCollectionPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const data = Repository.getCollectionBySlug(slug);
+  const data = (await Repository.getCollectionBySlug(slug));
   if (!data) notFound();
 
   const { collection, products } = data;
-  const allCollections = Repository.getSeasonalCollections();
+  const allCollections = (await Repository.getSeasonalCollections());
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">

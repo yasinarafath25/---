@@ -4,6 +4,8 @@ import { ArrowRight, Star } from "lucide-react";
 import { Repository } from "@/lib/repositories/store";
 import { ProductCard } from "@/components/storefront/product-card";
 import { NewsletterForm } from "@/components/storefront/newsletter-form";
+import { OccasionShelves, SeasonShelves } from "@/components/storefront/seasonal-shelves";
+import { SEASONS, getCurrentSeason, seasonOrder } from "@/lib/seasons";
 import {
   AlpanaSectionDivider,
   KanthaStitchRule,
@@ -13,11 +15,11 @@ import { Button } from "@/components/ui/button";
 import { formatBDT, formatDateBn } from "@/lib/utils";
 
 export default async function HomePage() {
-  const settings = Repository.getSiteSettings();
-  const heroBanners = Repository.getBanners("HERO");
-  const galleryBanners = Repository.getBanners("GALLERY");
-  const categories = Repository.getCategories();
-  const collections = Repository.getSeasonalCollections();
+  const settings = (await Repository.getSiteSettings());
+  const heroBanners = (await Repository.getBanners("HERO"));
+  const galleryBanners = (await Repository.getBanners("GALLERY"));
+  const categories = (await Repository.getCategories());
+  const collections = (await Repository.getSeasonalCollections());
   const winterCampaign =
     collections.find((c) => c.slug === "winter-pitha-festival") ??
     collections[0];
@@ -25,27 +27,32 @@ export default async function HomePage() {
     .filter((c) => c.id !== winterCampaign?.id)
     .slice(0, 3);
 
-  const bestsellers = Repository.queryProducts({
+  const bestsellers = (await Repository.queryProducts({
     bestsellerOnly: true,
     pageSize: 6,
-  }).items;
-  const winterProducts = Repository.queryProducts({
+  })).items;
+  const winterProducts = (await Repository.queryProducts({
     collectionSlug: "winter-pitha-festival",
     pageSize: 4,
-  }).items;
-  const packageProducts = Repository.queryProducts({
+  })).items;
+  const packageProducts = (await Repository.queryProducts({
     categorySlug: "special-packages",
     pageSize: 2,
-  }).items;
-  const eidPackages = Repository.queryProducts({
+  })).items;
+  const eidPackages = (await Repository.queryProducts({
     categorySlug: "eid-special",
     pageSize: 2,
-  }).items;
-  const festivalPackages = Repository.queryProducts({
+  })).items;
+  const festivalPackages = (await Repository.queryProducts({
     categorySlug: "festival-specials",
     pageSize: 2,
-  }).items;
-  const verifiedReviews = Repository.getApprovedReviews().slice(0, 6);
+  })).items;
+  // ঋতু অনুযায়ী সাজানো: current season → next → … (all six), then occasions.
+  const currentSeason = getCurrentSeason(new Date(), settings.season_override);
+  const seasonRotation = seasonOrder(currentSeason);
+  const allProducts = (await Repository.queryProducts({ pageSize: 500 })).items;
+
+  const verifiedReviews = (await Repository.getApprovedReviews()).slice(0, 6);
 
   const hero = heroBanners[0] ?? {
     eyebrow_bn: "শীতকালীন বিশেষ আয়োজন • শতভাগ ঘরোয়া",
@@ -144,6 +151,53 @@ export default async function HomePage() {
           <div className="bg-[#1C4A37] py-1 border-t border-[#D6A64F]/30">
             <KanthaStitchRule variant="dark" />
           </div>
+        </div>
+      </section>
+
+      {/* 1b. SEASON-FIRST SHELVES — six Bengali seasons starting with the current one */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8" aria-labelledby="season-shelves-title">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#B65F3D] mb-1">
+              ষড়ঋতুর পিঠা • এখন {SEASONS[currentSeason].name_bn}কাল
+            </p>
+            <h2 id="season-shelves-title" className="text-2xl sm:text-3xl font-bold text-[#29251F]">
+              ঋতু অনুযায়ী পিঠা
+            </h2>
+            <p className="text-sm text-[#777064] mt-1">
+              চলতি ঋতুর পিঠা সবার আগে, তারপর পরের ঋতুগুলো একে একে।
+            </p>
+          </div>
+          <Link href="/seasons">
+            <Button variant="outline">
+              ছয় ঋতুর পিঠার পঞ্জিকা
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Link>
+        </div>
+        <SeasonShelves order={seasonRotation} products={allProducts} limitPerSeason={4} dedupe />
+      </section>
+
+      {/* 1c. OCCASIONS — Eid, wedding, Boishakh … one after another */}
+      <section className="bg-[#F5ECDC] border-y border-[#E9DFD0] py-14 md:py-16" aria-labelledby="occasion-shelves-title">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#B65F3D] mb-1">
+                উৎসব ও অনুষ্ঠান
+              </p>
+              <h2 id="occasion-shelves-title" className="text-2xl sm:text-3xl font-bold text-[#29251F]">
+                ঈদ, বিয়ে ও অনুষ্ঠানের পিঠা
+              </h2>
+            </div>
+            <Link href="/occasions">
+              <Button variant="outline">
+                সব অনুষ্ঠান দেখুন
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+          <OccasionShelves products={allProducts} limitPerOccasion={4} />
         </div>
       </section>
 

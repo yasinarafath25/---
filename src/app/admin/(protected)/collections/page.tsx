@@ -28,16 +28,23 @@ export default async function AdminCollectionsPage({
   if (!perm.allowed) return <AdminAccessDenied role={perm.adminRole} />;
 
   const sp = await searchParams;
-  const collections = Repository.getSeasonalCollections(true);
-  const products = Repository.queryProducts({
+  const collections = (await Repository.getSeasonalCollections(true));
+  const products = (await Repository.queryProducts({
     includeInactive: true,
     pageSize: 1000,
-  }).items;
+  })).items;
   const editing = sp.edit
     ? collections.find((c) => c.id === sp.edit)
     : undefined;
+  const productCounts = new Map(
+    await Promise.all(
+      collections.map(
+        async (c) => [c.id, (await Repository.getCollectionProductIds(c.id)).length] as const
+      )
+    )
+  );
   const selectedIds = new Set(
-    editing ? Repository.getCollectionProductIds(editing.id) : []
+    editing ? (await Repository.getCollectionProductIds(editing.id)) : []
   );
 
   return (
@@ -214,7 +221,7 @@ export default async function AdminCollectionsPage({
             <h3 className="text-lg font-bold text-[#29251F]">{col.title_bn}</h3>
             <p className="text-xs font-en text-[#777064]">
               /collections/{col.slug} •{" "}
-              {toBengaliDigits(Repository.getCollectionProductIds(col.id).length)}টি পণ্য
+              {toBengaliDigits(productCounts.get(col.id) ?? 0)}টি পণ্য
             </p>
             {col.description_bn && (
               <p className="text-xs text-[#777064] line-clamp-2">

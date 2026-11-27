@@ -146,6 +146,12 @@ export const adminProductInputSchema = z.object({
   is_customizable_cake: z.boolean().default(false),
   available_flavors: z.array(z.string()).default([]),
   tags: z.array(z.string()).default([]),
+  seasons: z
+    .array(z.enum(["grishma", "borsha", "shorot", "hemonto", "sheet", "boshonto"]))
+    .optional(),
+  occasions: z
+    .array(z.enum(["eid", "wedding", "boishakh", "nabanna", "poush_sankranti", "birthday", "family_event"]))
+    .optional(),
   is_featured: z.boolean().default(false),
   is_bestseller: z.boolean().default(false),
   is_active: z.boolean().default(true),

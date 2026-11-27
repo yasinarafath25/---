@@ -15,7 +15,7 @@ export async function POST(request: Request) {
 
   const hdrs = await headers();
   const ip = hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
-  const rl = checkRateLimit({
+  const rl = await checkRateLimit({
     key: `coupon:${ip}`,
     limit: 20,
     windowMs: 60_000,
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const coupon = Repository.getCouponByCode(code);
+  const coupon = (await Repository.getCouponByCode(code));
   const result = validateCouponServerSide({ coupon, subtotal });
 
   if (!result.valid || !coupon) {

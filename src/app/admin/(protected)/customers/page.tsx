@@ -17,7 +17,7 @@ export default async function AdminCustomersPage({
   if (!perm.allowed) return <AdminAccessDenied role={perm.adminRole} />;
 
   const sp = await searchParams;
-  const customers = Repository.getCustomersAdmin(sp.phone);
+  const customers = (await Repository.getCustomersAdmin(sp.phone));
   const sort = sp.sort ?? "newest";
   customers.sort((a, b) =>
     sort === "spent"

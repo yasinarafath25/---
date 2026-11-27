@@ -14,7 +14,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const cat = Repository.getCategoryBySlug(slug);
+  const cat = (await Repository.getCategoryBySlug(slug));
   if (!cat) return { title: "ক্যাটাগরি পাওয়া যায়নি" };
   return {
     title: cat.seo_title || `${cat.name_bn} (${cat.name_en})`,
@@ -32,10 +32,10 @@ export default async function CategoryDetailPage({
   const { slug } = await params;
   const sp = await searchParams;
 
-  const category = Repository.getCategoryBySlug(slug);
+  const category = (await Repository.getCategoryBySlug(slug));
   if (!category) notFound();
 
-  const allCategories = Repository.getCategories();
+  const allCategories = (await Repository.getCategories());
   const sort = (
     ["featured", "price_asc", "price_desc", "newest"].includes(sp.sort || "")
       ? sp.sort
@@ -48,12 +48,12 @@ export default async function CategoryDetailPage({
       : "all"
   ) as "all" | "in_stock" | "preorder" | "seasonal";
 
-  const products = Repository.queryProducts({
+  const products = (await Repository.queryProducts({
     categorySlug: category.slug,
     sort,
     availability,
     pageSize: 24,
-  });
+  }));
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const breadcrumbSchema = {

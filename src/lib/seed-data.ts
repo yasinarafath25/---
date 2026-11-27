@@ -84,6 +84,31 @@ export function verifyPasswordSync(password: string, storedHash?: string): boole
   return crypto.timingSafeEqual(a, b);
 }
 
+/** Which Bengali season(s) each starter product belongs to (empty = year-round). */
+export const SEED_SEASONS: Record<string, string[]> = {
+  "prod-bhapa-pitha": ["hemonto", "sheet"],
+  "prod-patishapta": ["sheet", "hemonto"],
+  "prod-dudh-chitoi": ["sheet", "hemonto"],
+  "prod-puli-pitha": ["sheet", "hemonto"],
+  "prod-nakshi-pitha": ["sheet"],
+  "prod-winter-box": ["sheet"],
+  "prod-jhuri-pakan": ["borsha"],
+  "prod-nabanna-dala": ["hemonto", "grishma"],
+};
+
+/** Which occasions each starter product suits. */
+export const SEED_OCCASIONS: Record<string, string[]> = {
+  "prod-eid-gift-box": ["eid", "family_event"],
+  "prod-nakshi-pitha": ["wedding", "poush_sankranti"],
+  "prod-beni-jhuri": ["wedding"],
+  "prod-nabanna-dala": ["boishakh", "nabanna"],
+  "prod-winter-box": ["poush_sankranti", "family_event"],
+  "prod-bhapa-pitha": ["poush_sankranti"],
+  "prod-patishapta": ["poush_sankranti"],
+  "prod-custom-cake": ["birthday", "wedding"],
+  "prod-tea-cake": ["birthday", "family_event"],
+};
+
 export function createInitialSeedState(): DatabaseState {
   const now = "2026-11-27T00:00:00.000Z";
   const adminEmail =
@@ -219,7 +244,7 @@ export function createInitialSeedState(): DatabaseState {
   ];
 
   const rawProducts: Array<{
-    product: Product;
+    product: Omit<Product, "seasons" | "occasions">;
     variants: ProductVariant[];
     image: string;
     stock: number;
@@ -1127,7 +1152,11 @@ export function createInitialSeedState(): DatabaseState {
   const slugToColId = new Map(seasonal_collections.map((c) => [c.slug, c.id]));
 
   rawProducts.forEach((entry, idx) => {
-    products.push(entry.product);
+    products.push({
+      ...entry.product,
+      seasons: SEED_SEASONS[entry.product.id] ?? [],
+      occasions: SEED_OCCASIONS[entry.product.id] ?? [],
+    });
     entry.variants.forEach((v) => product_variants.push(v));
     product_images.push({
       id: `img-${entry.product.id}-1`,

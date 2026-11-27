@@ -9,12 +9,13 @@ import {
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { Repository } from "@/lib/repositories/store";
 import { adminProductInputSchema, loginSchema } from "@/lib/validations/schemas";
+import { isSeasonKey } from "@/lib/seasons";
 import type { OrderStatus, PaymentStatus } from "@/types/domain";
 
 export async function adminLoginAction(formData: FormData) {
   const hdrs = await headers();
   const ip = hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
-  const rl = checkRateLimit({
+  const rl = await checkRateLimit({
     key: `admin-login:${ip}`,
     limit: 8,
     windowMs: 60_000,
@@ -34,10 +35,10 @@ export async function adminLoginAction(formData: FormData) {
     return { ok: false, message: "ইমেইল ও পাসওয়ার্ড প্রদান করুন" };
   }
 
-  const auth = Repository.authenticateUser(
+  const auth = (await Repository.authenticateUser(
     parsed.data.identifier,
     parsed.data.password
-  );
+  ));
   if (!auth || !auth.adminRole) {
     return {
       ok: false,
@@ -61,10 +62,10 @@ export async function upsertProductAction(raw: Record<string, unknown>) {
   }
 
   try {
-    const saved = Repository.upsertProduct(parsed.data, {
+    const saved = (await Repository.upsertProduct(parsed.data, {
       userId: admin.profile.id,
       role: admin.adminRole,
-    });
+    }));
     revalidatePath("/");
     revalidatePath("/shop");
     revalidatePath(`/product/${saved.slug}`);
@@ -80,10 +81,10 @@ export async function upsertProductAction(raw: Record<string, unknown>) {
 
 export async function deleteProductAction(productId: string) {
   const admin = await requireAdminSession("catalog:write");
-  Repository.deleteProduct(productId, {
+  (await Repository.deleteProduct(productId, {
     userId: admin.profile.id,
     role: admin.adminRole,
-  });
+  }));
   revalidatePath("/");
   revalidatePath("/shop");
   revalidatePath("/admin/products");
@@ -107,10 +108,10 @@ export async function upsertCategoryAction(formData: FormData) {
   }
 
   try {
-    Repository.upsertCategory(
+    (await Repository.upsertCategory(
       { id, name_bn, name_en, slug, description_bn, image_url, is_active },
       { userId: admin.profile.id, role: admin.adminRole }
-    );
+    ));
   } catch (err) {
     return {
       ok: false,
@@ -131,10 +132,10 @@ export async function updateOrderStatusAction(params: {
 }) {
   const admin = await requireAdminSession("orders:write");
   try {
-    Repository.updateOrderStatus({
+    (await Repository.updateOrderStatus({
       ...params,
       actor: { userId: admin.profile.id, role: admin.adminRole },
-    });
+    }));
     revalidatePath("/admin");
     revalidatePath("/admin/orders");
     revalidatePath(`/admin/orders/${params.orderId}`);
@@ -170,7 +171,7 @@ export async function upsertSeasonalCollectionAction(formData: FormData) {
   }
 
   try {
-    Repository.upsertSeasonalCollection(
+    (await Repository.upsertSeasonalCollection(
       {
         id,
         title_bn,
@@ -187,7 +188,7 @@ export async function upsertSeasonalCollectionAction(formData: FormData) {
         ...(banner_url ? { banner_url } : {}),
       },
       { userId: admin.profile.id, role: admin.adminRole }
-    );
+    ));
   } catch (err) {
     return {
       ok: false,
@@ -205,11 +206,11 @@ export async function toggleSeasonalCollectionAction(
   nextActive: boolean
 ) {
   const admin = await requireAdminSession("content:write");
-  const existing = Repository.getSeasonalCollections(true).find(
+  const existing = (await Repository.getSeasonalCollections(true)).find(
     (c) => c.id === collectionId
   );
   if (!existing) return { ok: false, message: "কালেকশন পাওয়া যায়নি" };
-  Repository.upsertSeasonalCollection(
+  (await Repository.upsertSeasonalCollection(
     {
       id: existing.id,
       title_bn: existing.title_bn,
@@ -218,7 +219,7 @@ export async function toggleSeasonalCollectionAction(
       is_active: nextActive,
     },
     { userId: admin.profile.id, role: admin.adminRole }
-  );
+  ));
   revalidatePath("/");
   revalidatePath(`/collections/${existing.slug}`);
   revalidatePath("/admin/collections");
@@ -246,7 +247,7 @@ export async function upsertCouponAction(formData: FormData) {
   }
 
   try {
-    Repository.upsertCoupon(
+    (await Repository.upsertCoupon(
       {
         id,
         code,
@@ -261,7 +262,7 @@ export async function upsertCouponAction(formData: FormData) {
         is_active,
       },
       { userId: admin.profile.id, role: admin.adminRole }
-    );
+    ));
   } catch (err) {
     return {
       ok: false,
@@ -297,7 +298,7 @@ export async function upsertDeliveryZoneAction(formData: FormData) {
   }
 
   try {
-    Repository.upsertDeliveryZone(
+    (await Repository.upsertDeliveryZone(
       {
         id,
         name_bn,
@@ -313,7 +314,7 @@ export async function upsertDeliveryZoneAction(formData: FormData) {
         free_delivery_min_order,
       },
       { userId: admin.profile.id, role: admin.adminRole }
-    );
+    ));
   } catch (err) {
     return {
       ok: false,
@@ -347,7 +348,7 @@ export async function upsertBannerAction(formData: FormData) {
   }
 
   try {
-    Repository.upsertBanner(
+    (await Repository.upsertBanner(
       {
         id,
         placement,
@@ -361,7 +362,7 @@ export async function upsertBannerAction(formData: FormData) {
         sort_order: Number(formData.get("sort_order") ?? 1) || 1,
       },
       { userId: admin.profile.id, role: admin.adminRole }
-    );
+    ));
   } catch (err) {
     return {
       ok: false,
@@ -375,10 +376,10 @@ export async function upsertBannerAction(formData: FormData) {
 
 export async function moderateReviewAction(reviewId: string, approve: boolean) {
   const admin = await requireAdminSession("content:write");
-  Repository.moderateReview(reviewId, approve, {
+  (await Repository.moderateReview(reviewId, approve, {
     userId: admin.profile.id,
     role: admin.adminRole,
-  });
+  }));
   revalidatePath("/");
   revalidatePath("/admin/content");
   return { ok: true };
@@ -386,17 +387,17 @@ export async function moderateReviewAction(reviewId: string, approve: boolean) {
 
 export async function resolveContactMessageAction(messageId: string) {
   const admin = await requireAdminSession("content:write");
-  Repository.resolveContactMessage(messageId, {
+  (await Repository.resolveContactMessage(messageId, {
     userId: admin.profile.id,
     role: admin.adminRole,
-  });
+  }));
   revalidatePath("/admin/content");
   return { ok: true };
 }
 
 export async function updateSiteSettingsAction(formData: FormData) {
   const admin = await requireAdminSession("settings:write");
-  Repository.updateSiteSettings(
+  (await Repository.updateSiteSettings(
     {
       business_name_bn: String(formData.get("business_name_bn") ?? "").trim(),
       business_name_en: String(formData.get("business_name_en") ?? "").trim(),
@@ -410,6 +411,9 @@ export async function updateSiteSettingsAction(formData: FormData) {
       instagram_url: String(formData.get("instagram_url") ?? "").trim(),
       announcement_bn: String(formData.get("announcement_bn") ?? "").trim(),
       announcement_active: formData.get("announcement_active") === "on",
+      season_override: isSeasonKey(formData.get("season_override"))
+        ? String(formData.get("season_override"))
+        : null,
       default_prep_hours: Number(formData.get("default_prep_hours") ?? 4),
       enable_cod: formData.get("enable_cod") === "on",
       enable_bkash: formData.get("enable_bkash") === "on",
@@ -421,8 +425,10 @@ export async function updateSiteSettingsAction(formData: FormData) {
       ).trim(),
     },
     { userId: admin.profile.id, role: admin.adminRole }
-  );
+  ));
   revalidatePath("/");
+  revalidatePath("/shop");
+  revalidatePath("/seasons");
   revalidatePath("/about");
   revalidatePath("/contact");
   revalidatePath("/checkout");
@@ -440,11 +446,11 @@ async function runAdmin(
   permission: string,
   paths: string[],
   successMessage: string,
-  fn: (actor: { userId: string; role: string }) => void
+  fn: (actor: { userId: string; role: string }) => unknown | Promise<unknown>
 ): Promise<ActionResult> {
   const admin = await requireAdminSession(permission);
   try {
-    fn({ userId: admin.profile.id, role: admin.adminRole });
+    await fn({ userId: admin.profile.id, role: admin.adminRole });
     for (const p of paths) revalidatePath(p);
     return { ok: true, message: successMessage };
   } catch (err) {
@@ -456,74 +462,74 @@ async function runAdmin(
 }
 
 export async function deleteCategoryAction(id: string) {
-  return runAdmin("catalog:write", ["/", "/shop", "/admin/categories"], "ক্যাটাগরি মুছে ফেলা হয়েছে", (a) =>
-    Repository.deleteCategory(id, a)
+  return runAdmin("catalog:write", ["/", "/shop", "/admin/categories"], "ক্যাটাগরি মুছে ফেলা হয়েছে", async (a) =>
+    (await Repository.deleteCategory(id, a))
   );
 }
 
 export async function toggleCategoryAction(id: string, active: boolean) {
-  return runAdmin("catalog:write", ["/", "/shop", "/admin/categories"], active ? "ক্যাটাগরি সক্রিয় করা হয়েছে" : "ক্যাটাগরি নিষ্ক্রিয় করা হয়েছে", (a) =>
-    Repository.setCategoryActive(id, active, a)
+  return runAdmin("catalog:write", ["/", "/shop", "/admin/categories"], active ? "ক্যাটাগরি সক্রিয় করা হয়েছে" : "ক্যাটাগরি নিষ্ক্রিয় করা হয়েছে", async (a) =>
+    (await Repository.setCategoryActive(id, active, a))
   );
 }
 
 export async function deleteCollectionAction(id: string) {
-  return runAdmin("content:write", ["/", "/admin/collections"], "কালেকশন মুছে ফেলা হয়েছে", (a) =>
-    Repository.deleteSeasonalCollection(id, a)
+  return runAdmin("content:write", ["/", "/admin/collections"], "কালেকশন মুছে ফেলা হয়েছে", async (a) =>
+    (await Repository.deleteSeasonalCollection(id, a))
   );
 }
 
 export async function deleteCouponAction(id: string) {
-  return runAdmin("catalog:write", ["/admin/promotions"], "কুপন মুছে ফেলা হয়েছে", (a) =>
-    Repository.deleteCoupon(id, a)
+  return runAdmin("catalog:write", ["/admin/promotions"], "কুপন মুছে ফেলা হয়েছে", async (a) =>
+    (await Repository.deleteCoupon(id, a))
   );
 }
 
 export async function toggleCouponAction(id: string, active: boolean) {
-  return runAdmin("catalog:write", ["/admin/promotions"], active ? "কুপন সক্রিয় করা হয়েছে" : "কুপন নিষ্ক্রিয় করা হয়েছে", (a) =>
-    Repository.setCouponActive(id, active, a)
+  return runAdmin("catalog:write", ["/admin/promotions"], active ? "কুপন সক্রিয় করা হয়েছে" : "কুপন নিষ্ক্রিয় করা হয়েছে", async (a) =>
+    (await Repository.setCouponActive(id, active, a))
   );
 }
 
 export async function deleteDeliveryZoneAction(id: string) {
-  return runAdmin("catalog:write", ["/cart", "/checkout", "/admin/delivery"], "ডেলিভারি জোন মুছে ফেলা হয়েছে", (a) =>
-    Repository.deleteDeliveryZone(id, a)
+  return runAdmin("catalog:write", ["/cart", "/checkout", "/admin/delivery"], "ডেলিভারি জোন মুছে ফেলা হয়েছে", async (a) =>
+    (await Repository.deleteDeliveryZone(id, a))
   );
 }
 
 export async function toggleDeliveryZoneAction(id: string, active: boolean) {
-  return runAdmin("catalog:write", ["/cart", "/checkout", "/admin/delivery"], active ? "জোন সক্রিয় করা হয়েছে" : "জোন নিষ্ক্রিয় করা হয়েছে", (a) =>
-    Repository.setDeliveryZoneActive(id, active, a)
+  return runAdmin("catalog:write", ["/cart", "/checkout", "/admin/delivery"], active ? "জোন সক্রিয় করা হয়েছে" : "জোন নিষ্ক্রিয় করা হয়েছে", async (a) =>
+    (await Repository.setDeliveryZoneActive(id, active, a))
   );
 }
 
 export async function deleteBannerAction(id: string) {
-  return runAdmin("content:write", ["/", "/admin/content"], "ব্যানার মুছে ফেলা হয়েছে", (a) =>
-    Repository.deleteBanner(id, a)
+  return runAdmin("content:write", ["/", "/admin/content"], "ব্যানার মুছে ফেলা হয়েছে", async (a) =>
+    (await Repository.deleteBanner(id, a))
   );
 }
 
 export async function deleteReviewAction(id: string) {
-  return runAdmin("content:write", ["/", "/admin/content"], "রিভিউ মুছে ফেলা হয়েছে", (a) =>
-    Repository.deleteReview(id, a)
+  return runAdmin("content:write", ["/", "/admin/content"], "রিভিউ মুছে ফেলা হয়েছে", async (a) =>
+    (await Repository.deleteReview(id, a))
   );
 }
 
 export async function deleteContactMessageAction(id: string) {
-  return runAdmin("content:write", ["/admin/content"], "বার্তা মুছে ফেলা হয়েছে", (a) =>
-    Repository.deleteContactMessage(id, a)
+  return runAdmin("content:write", ["/admin/content"], "বার্তা মুছে ফেলা হয়েছে", async (a) =>
+    (await Repository.deleteContactMessage(id, a))
   );
 }
 
 export async function updateOrderNoteAction(orderId: string, note: string) {
-  return runAdmin("orders:write", ["/admin/orders", `/admin/orders/${orderId}`], "অভ্যন্তরীণ নোট সংরক্ষিত হয়েছে", (a) =>
-    Repository.updateOrderAdminNote(orderId, note.slice(0, 1000), a)
+  return runAdmin("orders:write", ["/admin/orders", `/admin/orders/${orderId}`], "অভ্যন্তরীণ নোট সংরক্ষিত হয়েছে", async (a) =>
+    (await Repository.updateOrderAdminNote(orderId, note.slice(0, 1000), a))
   );
 }
 
 export async function toggleCustomerActiveAction(userId: string, active: boolean) {
-  return runAdmin("orders:write", ["/admin/customers", `/admin/customers/${userId}`], active ? "গ্রাহক অ্যাকাউন্ট সক্রিয় করা হয়েছে" : "গ্রাহক অ্যাকাউন্ট স্থগিত করা হয়েছে", (a) =>
-    Repository.setCustomerActive(userId, active, a)
+  return runAdmin("orders:write", ["/admin/customers", `/admin/customers/${userId}`], active ? "গ্রাহক অ্যাকাউন্ট সক্রিয় করা হয়েছে" : "গ্রাহক অ্যাকাউন্ট স্থগিত করা হয়েছে", async (a) =>
+    (await Repository.setCustomerActive(userId, active, a))
   );
 }
 
@@ -545,8 +551,8 @@ export async function createStaffAction(formData: FormData): Promise<ActionResul
   if (password.length < 10) {
     return { ok: false, message: "পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে" };
   }
-  return runAdmin("admin:manage_roles", ["/admin/staff"], "নতুন স্টাফ যুক্ত হয়েছে", (a) =>
-    Repository.createStaffUser({ full_name, email, phone, password, role }, a)
+  return runAdmin("admin:manage_roles", ["/admin/staff"], "নতুন স্টাফ যুক্ত হয়েছে", async (a) =>
+    (await Repository.createStaffUser({ full_name, email, phone, password, role }, a))
   );
 }
 
@@ -556,7 +562,7 @@ export async function updateStaffAction(
 ): Promise<ActionResult> {
   const role = patch.role ? parseRole(patch.role) : undefined;
   if (patch.role && !role) return { ok: false, message: "অবৈধ ভূমিকা" };
-  return runAdmin("admin:manage_roles", ["/admin/staff"], "স্টাফ তথ্য আপডেট হয়েছে", (a) =>
-    Repository.updateStaffUser(adminId, { role: role ?? undefined, is_active: patch.is_active }, a)
+  return runAdmin("admin:manage_roles", ["/admin/staff"], "স্টাফ তথ্য আপডেট হয়েছে", async (a) =>
+    (await Repository.updateStaffUser(adminId, { role: role ?? undefined, is_active: patch.is_active }, a))
   );
 }

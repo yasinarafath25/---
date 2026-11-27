@@ -35,7 +35,7 @@ const shohidAbuSayed = localFont({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const settings = Repository.getSiteSettings();
+  const settings = (await Repository.getSiteSettings());
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 

@@ -20,7 +20,7 @@ export default async function OrderSuccessPage({
   const { orderNumber } = await params;
   const sp = await searchParams;
   const decodedNum = decodeURIComponent(orderNumber);
-  const order = Repository.getOrderByNumber(decodedNum);
+  const order = (await Repository.getOrderByNumber(decodedNum));
   if (!order) notFound();
 
   const [hasReceipt, session] = await Promise.all([

@@ -1,0 +1,37 @@
+# Render Blueprint — Ghoroa Pithaghor (same setup as FreshMart / Bangal Footwear):
+# free Node web service + external Neon PostgreSQL. See README → Deployment.
+#
+# Secrets are NOT stored here: `sync: false` values are typed into the Render
+# dashboard; `generateValue: true` makes Render create a random secret.
+services:
+  - type: web
+    name: ghoroa-pithaghor
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    # --include=dev: build tools (Tailwind, drizzle-kit, tsx) are devDependencies.
+    # render:build = drizzle-kit migrate → repeat-safe seed → next build
+    buildCommand: npm ci --include=dev && npm run render:build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL # Neon connection string (…?sslmode=require)
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL # e.g. https://pitha.example.com
+        sync: false
+      - key: AUTH_SESSION_SECRET
+        generateValue: true
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: NEXT_PUBLIC_WHATSAPP_NUMBER
+        sync: false

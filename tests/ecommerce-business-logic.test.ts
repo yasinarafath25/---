@@ -1,13 +1,24 @@
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { beforeEach, afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { sql } from "drizzle-orm";
+import { Pool } from "pg";
+import * as schema from "@/lib/db/schema";
+import { insertMissing } from "@/lib/db/state-sync";
+import { createInitialSeedState } from "@/lib/seed-data";
 
-// Isolated temp store path is set in vitest.config.ts (test.env) so it is in
-// place before store.ts is imported. Refuse to run against the real store.
-const tempStoreFile = process.env.LOCAL_STORE_PATH ?? "";
-if (!tempStoreFile || !tempStoreFile.startsWith(os.tmpdir())) {
-  throw new Error("LOCAL_STORE_PATH must point to a temp file for tests");
+// Refuse to run against anything but the throw-away test database.
+if (!process.env.DATABASE_URL?.includes("/pithaghor_test")) {
+  throw new Error("Tests must run against the pithaghor_test database (see vitest.config.ts)");
+}
+const testPool = new Pool({ connectionString: process.env.DATABASE_URL });
+const testDb = drizzle({ client: testPool, schema });
+
+async function resetDatabase() {
+  const { rows } = await testPool.query<{ tablename: string }>(
+    "select tablename from pg_tables where schemaname = 'public' and tablename <> '__drizzle_migrations'"
+  );
+  await testDb.execute(sql.raw(`TRUNCATE ${rows.map((r) => `"${r.tablename}"`).join(", ")} CASCADE`));
+  await insertMissing(testDb, createInitialSeedState());
 }
 
 import { Repository } from "@/lib/repositories/store";
@@ -24,23 +35,19 @@ import { hashPasswordSync, verifyPasswordSync } from "@/lib/seed-data";
 import { isValidBDPhone, normalizeBDPhone } from "@/lib/utils";
 
 describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
-  beforeEach(() => {
-    if (fs.existsSync(tempStoreFile)) {
-      fs.unlinkSync(tempStoreFile);
-    }
+  beforeEach(async () => {
+    await resetDatabase();
   });
 
-  afterAll(() => {
-    if (fs.existsSync(tempStoreFile)) {
-      fs.unlinkSync(tempStoreFile);
-    }
+  afterAll(async () => {
+    await testPool.end();
   });
 
-  it("1. Deducts stock atomically on order placement and restores stock on cancellation", () => {
-    const before = Repository.getProductById("prod-bhapa-pitha")!;
+  it("1. Deducts stock atomically on order placement and restores stock on cancellation", async () => {
+    const before = (await Repository.getProductById("prod-bhapa-pitha"))!;
     expect(before.inventory.stock_qty).toBe(28);
 
-    const { order, isDuplicate } = Repository.placeOrderAtomic({
+    const { order, isDuplicate } = (await Repository.placeOrderAtomic({
       idempotency_key: "idem-stock-test-001",
       user_id: null,
       customer_name: "ফারহানা রহমান",
@@ -54,25 +61,25 @@ describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
       delivery_time_slot: "সকাল ৯:০০ – দুপুর ১:০০",
       payment_method: "CASH_ON_DELIVERY",
       items: [{ product_id: "prod-bhapa-pitha", quantity: 3 }],
-    });
+    }));
 
     expect(isDuplicate).toBe(false);
-    const afterOrder = Repository.getProductById("prod-bhapa-pitha")!;
+    const afterOrder = (await Repository.getProductById("prod-bhapa-pitha"))!;
     expect(afterOrder.inventory.stock_qty).toBe(25);
 
     // Cancel order and verify stock returns to 28
-    Repository.updateOrderStatus({
+    (await Repository.updateOrderStatus({
       orderId: order.id,
       nextStatus: "CANCELLED",
       note: "Customer requested cancellation before prep",
       actor: { userId: "admin-1", role: "ORDER_MANAGER" },
-    });
+    }));
 
-    const afterCancel = Repository.getProductById("prod-bhapa-pitha")!;
+    const afterCancel = (await Repository.getProductById("prod-bhapa-pitha"))!;
     expect(afterCancel.inventory.stock_qty).toBe(28);
   });
 
-  it("2. Prevents duplicate orders when identical idempotency_key is submitted twice", () => {
+  it("2. Prevents duplicate orders when identical idempotency_key is submitted twice", async () => {
     const payload = {
       idempotency_key: "idem-duplicate-guard-999",
       user_id: null,
@@ -89,8 +96,8 @@ describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
       items: [{ product_id: "prod-patishapta", quantity: 2 }],
     };
 
-    const first = Repository.placeOrderAtomic(payload);
-    const second = Repository.placeOrderAtomic(payload);
+    const first = (await Repository.placeOrderAtomic(payload));
+    const second = (await Repository.placeOrderAtomic(payload));
 
     expect(first.isDuplicate).toBe(false);
     expect(second.isDuplicate).toBe(true);
@@ -98,13 +105,13 @@ describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
     expect(second.order.order_number).toBe(first.order.order_number);
 
     // Stock should only be decremented once (22 -> 20, NOT 18)
-    const patishapta = Repository.getProductById("prod-patishapta")!;
+    const patishapta = (await Repository.getProductById("prod-patishapta"))!;
     expect(patishapta.inventory.stock_qty).toBe(20);
   });
 
-  it("3. Enforces pre-order release dates and rejects unavailable/insufficient-stock items", () => {
+  it("3. Enforces pre-order release dates and rejects unavailable/insufficient-stock items", async () => {
     // Eid gift box has preorder_release_date = 2026-11-28
-    expect(() =>
+    await expect(
       Repository.placeOrderAtomic({
         idempotency_key: "idem-preorder-early",
         user_id: null,
@@ -120,10 +127,10 @@ describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
         payment_method: "CASH_ON_DELIVERY",
         items: [{ product_id: "prod-eid-gift-box", quantity: 1 }],
       })
-    ).toThrow(/প্রি-অর্ডার/);
+    ).rejects.toThrow(/প্রি-অর্ডার/);
 
     // Nakshi pitha has stock = 4; ordering 6 must fail
-    expect(() =>
+    await expect(
       Repository.placeOrderAtomic({
         idempotency_key: "idem-exceed-stock",
         user_id: null,
@@ -139,11 +146,11 @@ describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
         payment_method: "CASH_ON_DELIVERY",
         items: [{ product_id: "prod-nakshi-pitha", quantity: 6 }],
       })
-    ).toThrow(/পর্যাপ্ত স্টক নেই/);
+    ).rejects.toThrow(/পর্যাপ্ত স্টক নেই/);
   });
 
-  it("4. Validates coupons server-side (min order, percentage cap, fixed discount)", () => {
-    const shitkal = Repository.getCouponByCode("SHITKAL10")!;
+  it("4. Validates coupons server-side (min order, percentage cap, fixed discount)", async () => {
+    const shitkal = (await Repository.getCouponByCode("SHITKAL10"))!;
 
     // Below minimum order (600 BDT)
     const low = validateCouponServerSide({ coupon: shitkal, subtotal: 450 });
@@ -163,8 +170,8 @@ describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
     expect(capped.discountAmount).toBe(200);
   });
 
-  it("5. Calculates zone delivery fees, free-delivery thresholds, and perishable courier restrictions", () => {
-    const zones = Repository.getDeliveryZones();
+  it("5. Calculates zone delivery fees, free-delivery thresholds, and perishable courier restrictions", async () => {
+    const zones = (await Repository.getDeliveryZones());
     const central = zones.find((z) => z.id === "zone-dhaka-central")!;
     const outsideDhaka = zones.find((z) => z.id === "zone-outside-dhaka")!;
 
@@ -212,8 +219,8 @@ describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
     expect(dryOk.fee).toBe(150);
   });
 
-  it("6. Preserves immutable product price & cake customization snapshots even after catalog edits", () => {
-    const { order } = Repository.placeOrderAtomic({
+  it("6. Preserves immutable product price & cake customization snapshots even after catalog edits", async () => {
+    const { order } = (await Repository.placeOrderAtomic({
       idempotency_key: "idem-cake-snapshot-01",
       user_id: null,
       customer_name: "নুসরাত জাহান",
@@ -238,7 +245,7 @@ describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
           },
         },
       ],
-    });
+    }));
 
     // 1650 subtotal - 100 NABANNA100 = 1550 (>= 1500 -> 0 delivery in Dhaka Central)
     expect(order.subtotal).toBe(1650);
@@ -254,7 +261,7 @@ describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
   });
 
   it("7. Never simulates fake PAID status when bKash/SSLCommerz credentials are unconfigured", async () => {
-    const { order } = Repository.placeOrderAtomic({
+    const { order } = (await Repository.placeOrderAtomic({
       idempotency_key: "idem-honest-gateway-01",
       user_id: null,
       customer_name: "সাদিয়া ইসলাম",
@@ -268,15 +275,15 @@ describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
       delivery_time_slot: "সন্ধ্যা ৬:০০ – রাত ৯:৩০",
       payment_method: "SSLCOMMERZ",
       items: [{ product_id: "prod-bhapa-pitha", quantity: 2 }],
-    });
+    }));
 
     const init = await initiateOrderPayment(order);
     expect(init.status).toBe("GATEWAY_NOT_CONFIGURED");
-    const reloaded = Repository.getOrderById(order.id)!;
+    const reloaded = (await Repository.getOrderById(order.id))!;
     expect(reloaded.payment_status).toBe("UNPAID");
   });
 
-  it("8. Enforces RBAC role matrix, order state machine, and Bangladesh phone validation", () => {
+  it("8. Enforces RBAC role matrix, order state machine, and Bangladesh phone validation", async () => {
     expect(roleHasPermission("SUPER_ADMIN", "admin:manage_roles")).toBe(true);
     expect(roleHasPermission("ADMIN", "admin:manage_roles")).toBe(false);
     expect(roleHasPermission("ORDER_MANAGER", "orders:write")).toBe(true);
@@ -293,7 +300,7 @@ describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
     expect(isValidBDPhone("01112345678")).toBe(false);
   });
 
-  it("9. Uses unique per-user cryptographic salts, validates CSRF Origin headers, and classifies dry vs perishable pithas", () => {
+  it("9. Uses unique per-user cryptographic salts, validates CSRF Origin headers, and classifies dry vs perishable pithas", async () => {
     const hashA = hashPasswordSync("MySecretPitha!2026");
     const hashB = hashPasswordSync("MySecretPitha!2026");
     expect(hashA).not.toBe(hashB); // Unique random salt per call
@@ -318,9 +325,63 @@ describe("Ghoroa Pithaghor — Critical E-Commerce Business Logic", () => {
     expect(verifySameOriginRequest(sameOriginReq)).toBe(true);
     expect(verifySameOriginRequest(crossSiteReq)).toBe(false);
 
-    const beni = Repository.getProductById("prod-beni-jhuri")!;
-    const bhapa = Repository.getProductById("prod-bhapa-pitha")!;
+    const beni = (await Repository.getProductById("prod-beni-jhuri"))!;
+    const bhapa = (await Repository.getProductById("prod-bhapa-pitha"))!;
     expect(isProductPerishable(beni)).toBe(false);
     expect(isProductPerishable(bhapa)).toBe(true);
+  });
+
+  it("10. Two simultaneous orders can never oversell the same stock (PostgreSQL write lock)", async () => {
+    // Nakshi pitha has stock = 4; two customers order 3 each at the same moment.
+    const order = (key: string) =>
+      Repository.placeOrderAtomic({
+        idempotency_key: key,
+        user_id: null,
+        customer_name: "রাবেয়া বেগম",
+        customer_phone: "01911223344",
+        district: "ঢাকা",
+        upazila: "গুলশান",
+        area: "গুলশান ২",
+        delivery_address: "রোড ৪৫, বাসা ৮",
+        delivery_zone_id: "zone-dhaka-central",
+        delivery_date: "2026-12-05",
+        delivery_time_slot: "সকাল ৯:০০ – দুপুর ১:০০",
+        payment_method: "CASH_ON_DELIVERY",
+        items: [{ product_id: "prod-nakshi-pitha", quantity: 3 }],
+      });
+
+    const results = await Promise.allSettled([order("race-a"), order("race-b")]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
+
+    const after = (await Repository.getProductById("prod-nakshi-pitha"))!;
+    expect(after.inventory.stock_qty).toBe(1);
+  });
+
+  it("11. Shop lists the current Bengali season first, then the next seasons in order, year-round last", async () => {
+    const actor = { userId: "admin-1", role: "SUPER_ADMIN" };
+    const ids = async () =>
+      (await Repository.queryProducts({ pageSize: 100 })).items.map((p) => p.id);
+
+    // বর্ষা: only the teler pitha combo is tagged borsha → it must come first.
+    await Repository.updateSiteSettings({ season_override: "borsha" }, actor);
+    const borsha = await ids();
+    expect(borsha[0]).toBe("prod-jhuri-pakan");
+
+    // শীত: every winter pitha comes before the হেমন্ত-only / later-season items,
+    // and year-round products (no season) are at the very end.
+    await Repository.updateSiteSettings({ season_override: "sheet" }, actor);
+    const sheet = await ids();
+    const winter = ["prod-bhapa-pitha", "prod-patishapta", "prod-dudh-chitoi", "prod-puli-pitha", "prod-nakshi-pitha", "prod-winter-box"];
+    expect(new Set(sheet.slice(0, winter.length))).toEqual(new Set(winter));
+    const yearRound = ["prod-beni-jhuri", "prod-custom-cake", "prod-tea-cake", "prod-eid-gift-box"];
+    expect(new Set(sheet.slice(-yearRound.length))).toEqual(new Set(yearRound));
+
+    // Season and occasion filters
+    const eid = (await Repository.queryProducts({ occasion: "eid" })).items.map((p) => p.id);
+    expect(eid).toEqual(["prod-eid-gift-box"]);
+    const hemonto = (await Repository.queryProducts({ season: "hemonto" })).items.map((p) => p.id);
+    expect(hemonto).toContain("prod-nabanna-dala");
+    expect(hemonto).not.toContain("prod-nakshi-pitha");
   });
 });

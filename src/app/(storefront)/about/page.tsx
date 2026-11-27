@@ -15,8 +15,8 @@ export const metadata: Metadata = {
     "ঘরোয়া পিঠাঘরের ঐতিহ্যবাহী বাংলা পিঠা ও প্রিজারভেটিভমুক্ত হোমমেড কেক তৈরির গল্প জানুন।",
 };
 
-export default function AboutPage() {
-  const settings = Repository.getSiteSettings();
+export default async function AboutPage() {
+  const settings = (await Repository.getSiteSettings());
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14">

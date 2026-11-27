@@ -19,9 +19,9 @@ export const metadata: Metadata = {
 
 export default async function CustomerAccountPage() {
   const session = await requireCustomerSession();
-  const orders = Repository.getOrders({ userId: session.profile.id });
-  const addresses = Repository.getCustomerAddresses(session.profile.id);
-  const zones = Repository.getDeliveryZones();
+  const orders = (await Repository.getOrders({ userId: session.profile.id }));
+  const addresses = (await Repository.getCustomerAddresses(session.profile.id));
+  const zones = (await Repository.getDeliveryZones());
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">

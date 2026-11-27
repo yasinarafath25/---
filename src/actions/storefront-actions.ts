@@ -26,7 +26,7 @@ async function getClientIp(): Promise<string> {
 
 export async function registerCustomerAction(formData: FormData) {
   const ip = await getClientIp();
-  const rl = checkRateLimit({
+  const rl = await checkRateLimit({
     key: `register:${ip}`,
     limit: 8,
     windowMs: 60_000,
@@ -53,7 +53,7 @@ export async function registerCustomerAction(formData: FormData) {
   }
 
   try {
-    const profile = Repository.registerCustomer(parsed.data);
+    const profile = (await Repository.registerCustomer(parsed.data));
     await createUserSessionCookie(profile.id);
     revalidatePath("/account");
     return { ok: true, message: "অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!" };
@@ -67,7 +67,7 @@ export async function registerCustomerAction(formData: FormData) {
 
 export async function loginCustomerAction(formData: FormData) {
   const ip = await getClientIp();
-  const rl = checkRateLimit({
+  const rl = await checkRateLimit({
     key: `login:${ip}`,
     limit: 12,
     windowMs: 60_000,
@@ -90,10 +90,10 @@ export async function loginCustomerAction(formData: FormData) {
     };
   }
 
-  const auth = Repository.authenticateUser(
+  const auth = (await Repository.authenticateUser(
     parsed.data.identifier,
     parsed.data.password
-  );
+  ));
   if (!auth) {
     return {
       ok: false,
@@ -126,7 +126,7 @@ export async function updateProfileAction(formData: FormData) {
   }
 
   try {
-    Repository.updateProfile(session.profile.id, { full_name, phone });
+    (await Repository.updateProfile(session.profile.id, { full_name, phone }));
     revalidatePath("/account");
     return { ok: true, message: "প্রোফাইল তথ্য আপডেট করা হয়েছে" };
   } catch (err) {
@@ -151,11 +151,11 @@ export async function changePasswordAction(formData: FormData) {
   }
 
   try {
-    Repository.changePassword(
+    (await Repository.changePassword(
       session.profile.id,
       parsed.data.current_password,
       parsed.data.new_password
-    );
+    ));
     return { ok: true, message: "পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে" };
   } catch (err) {
     return {
@@ -185,10 +185,10 @@ export async function addCustomerAddressAction(formData: FormData) {
     };
   }
 
-  Repository.addCustomerAddress(session.profile.id, {
+  (await Repository.addCustomerAddress(session.profile.id, {
     ...parsed.data,
     zone_id: parsed.data.zone_id ?? null,
-  });
+  }));
   revalidatePath("/account");
   revalidatePath("/checkout");
   return { ok: true, message: "নতুন ঠিকানা সংরক্ষিত হয়েছে" };
@@ -196,7 +196,7 @@ export async function addCustomerAddressAction(formData: FormData) {
 
 export async function deleteCustomerAddressAction(addressId: string) {
   const session = await requireCustomerSession();
-  Repository.deleteCustomerAddress(session.profile.id, addressId);
+  (await Repository.deleteCustomerAddress(session.profile.id, addressId));
   revalidatePath("/account");
   return { ok: true };
 }
@@ -217,14 +217,14 @@ export async function submitReviewAction(formData: FormData) {
   }
 
   try {
-    const rev = Repository.submitCustomerReview({
+    const rev = (await Repository.submitCustomerReview({
       userId: session.profile.id,
       reviewerName: session.profile.full_name,
       productId: parsed.data.product_id,
       orderId: parsed.data.order_id,
       rating: parsed.data.rating,
       comment: parsed.data.comment,
-    });
+    }));
     revalidatePath("/");
     revalidatePath("/account");
     return {
@@ -243,7 +243,7 @@ export async function submitReviewAction(formData: FormData) {
 
 export async function submitContactMessageAction(formData: FormData) {
   const ip = await getClientIp();
-  const rl = checkRateLimit({
+  const rl = await checkRateLimit({
     key: `contact:${ip}`,
     limit: 6,
     windowMs: 60_000,
@@ -269,7 +269,7 @@ export async function submitContactMessageAction(formData: FormData) {
     };
   }
 
-  Repository.submitContactMessage(parsed.data);
+  (await Repository.submitContactMessage(parsed.data));
   revalidatePath("/admin/content");
   return {
     ok: true,
@@ -280,7 +280,7 @@ export async function submitContactMessageAction(formData: FormData) {
 
 export async function subscribeNewsletterAction(formData: FormData) {
   const ip = await getClientIp();
-  const rl = checkRateLimit({
+  const rl = await checkRateLimit({
     key: `newsletter:${ip}`,
     limit: 10,
     windowMs: 60_000,
@@ -293,7 +293,7 @@ export async function subscribeNewsletterAction(formData: FormData) {
   if (!email || !email.includes("@")) {
     return { ok: false, message: "অনুগ্রহ করে সঠিক ইমেইল ঠিকানা লিখুন" };
   }
-  Repository.subscribeNewsletter(email);
+  (await Repository.subscribeNewsletter(email));
   return {
     ok: true,
     message: "মৌসুমী পিঠার আপডেট তালিকায় যুক্ত হওয়ার জন্য ধন্যবাদ!",

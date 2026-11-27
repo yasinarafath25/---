@@ -20,9 +20,9 @@ export default async function AdminOverviewPage() {
   const canCatalog = roleHasPermission(admin.adminRole, "catalog:write");
   const canContent = roleHasPermission(admin.adminRole, "content:write");
 
-  const metrics = Repository.getAdminDashboardMetrics();
-  const sales = Repository.getSalesByDay(14);
-  const statusCounts = Repository.getOrderStatusCounts();
+  const metrics = (await Repository.getAdminDashboardMetrics());
+  const sales = (await Repository.getSalesByDay(14));
+  const statusCounts = (await Repository.getOrderStatusCounts());
   const maxRevenue = Math.max(1, ...sales.map((d) => d.revenue));
   const last7 = sales.slice(-7).reduce((s, d) => s + d.revenue, 0);
   const prev7 = sales.slice(0, 7).reduce((s, d) => s + d.revenue, 0);
@@ -33,7 +33,7 @@ export default async function AdminOverviewPage() {
       : 0;
 
   const today = new Date().toISOString().slice(0, 10);
-  const todaysDeliveries = Repository.getOrders()
+  const todaysDeliveries = (await Repository.getOrders())
     .filter(
       (o) =>
         o.delivery_date.startsWith(today) &&
@@ -41,8 +41,8 @@ export default async function AdminOverviewPage() {
         o.order_status !== "DELIVERED"
     )
     .slice(0, 8);
-  const openMessages = Repository.getContactMessages().filter((m) => !m.is_resolved).length;
-  const pendingReviews = Repository.getAllReviewsAdmin().filter((r) => !r.is_approved).length;
+  const openMessages = (await Repository.getContactMessages()).filter((m) => !m.is_resolved).length;
+  const pendingReviews = (await Repository.getAllReviewsAdmin()).filter((r) => !r.is_approved).length;
 
   const attention = [
     canOrders && statusCounts.NEW > 0 && {

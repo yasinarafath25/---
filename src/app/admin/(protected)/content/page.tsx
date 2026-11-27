@@ -39,12 +39,12 @@ export default async function AdminContentPage({
 
   const sp = await searchParams;
   const tab = sp.tab ?? "banners";
-  const banners = Repository.getBanners(undefined, true);
-  const reviews = Repository.getAllReviewsAdmin();
-  const messages = Repository.getContactMessages();
-  const subscribers = Repository.getNewsletterSubscribers();
+  const banners = (await Repository.getBanners(undefined, true));
+  const reviews = (await Repository.getAllReviewsAdmin());
+  const messages = (await Repository.getContactMessages());
+  const subscribers = (await Repository.getNewsletterSubscribers());
   const productNames = new Map(
-    Repository.queryProducts({ includeInactive: true, pageSize: 1000 }).items.map(
+    (await Repository.queryProducts({ includeInactive: true, pageSize: 1000 })).items.map(
       (p) => [p.id, p.name_bn]
     )
   );

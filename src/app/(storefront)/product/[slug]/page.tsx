@@ -15,7 +15,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = Repository.getProductBySlug(slug);
+  const product = (await Repository.getProductBySlug(slug));
   if (!product) return { title: "পণ্য পাওয়া যায়নি" };
 
   return {
@@ -35,15 +35,15 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = Repository.getProductBySlug(slug);
+  const product = (await Repository.getProductBySlug(slug));
   if (!product) notFound();
 
-  const zones = Repository.getDeliveryZones();
-  const reviews = Repository.getApprovedReviews(product.id);
-  const related = Repository.queryProducts({
+  const zones = (await Repository.getDeliveryZones());
+  const reviews = (await Repository.getApprovedReviews(product.id));
+  const related = (await Repository.queryProducts({
     categorySlug: product.category.slug,
     pageSize: 4,
-  }).items.filter((p) => p.id !== product.id);
+  })).items.filter((p) => p.id !== product.id);
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 

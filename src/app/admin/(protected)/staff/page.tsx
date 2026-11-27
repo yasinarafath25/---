@@ -26,7 +26,7 @@ export default async function AdminStaffPage() {
   if (!perm.allowed) return <AdminAccessDenied role={perm.adminRole} />;
   const me = await requireAdminSession();
 
-  const staff = Repository.getAdminUsers();
+  const staff = (await Repository.getAdminUsers());
 
   return (
     <div className="space-y-8">

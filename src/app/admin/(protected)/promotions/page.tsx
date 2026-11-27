@@ -26,7 +26,7 @@ export default async function AdminPromotionsPage({
   if (!perm.allowed) return <AdminAccessDenied role={perm.adminRole} />;
 
   const sp = await searchParams;
-  const coupons = Repository.getCoupons(true);
+  const coupons = (await Repository.getCoupons(true));
   const editing = sp.edit ? coupons.find((c) => c.id === sp.edit) : undefined;
   const today = new Date().toISOString().slice(0, 10);
 

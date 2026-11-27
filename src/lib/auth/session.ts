@@ -23,6 +23,14 @@ function getSigningSecret(): string {
 
   if (cachedRuntimeSecret) return cachedRuntimeSecret;
 
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_EPHEMERAL_SESSION_SECRET !== "1") {
+    // On Render the disk is wiped on every deploy, so a generated secret would
+    // silently log everyone out — and must never be guessable.
+    throw new Error(
+      "AUTH_SESSION_SECRET is missing or shorter than 32 characters. Set it in the Render environment (Generate value)."
+    );
+  }
+
   // Store an auto-generated cryptographic secret inside gitignored data/.dev-secret
   // so no static secret ever exists in source code while preserving local dev sessions.
   const secretPath = path.join(process.cwd(), "data", ".dev-secret");
@@ -157,7 +165,7 @@ export async function getSessionUser(): Promise<{
   if (!raw) return null;
   const verified = verifyToken(raw, "session");
   if (!verified) return null;
-  return Repository.getProfileById(verified.sub);
+  return (await Repository.getProfileById(verified.sub));
 }
 
 export async function requireCustomerSession() {

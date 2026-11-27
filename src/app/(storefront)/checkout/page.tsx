@@ -10,13 +10,13 @@ export const metadata: Metadata = {
 
 export default async function CheckoutPage() {
   const [zones, settings, session] = await Promise.all([
-    Promise.resolve(Repository.getDeliveryZones()),
-    Promise.resolve(Repository.getSiteSettings()),
+    Promise.resolve((await Repository.getDeliveryZones())),
+    Promise.resolve((await Repository.getSiteSettings())),
     getSessionUser(),
   ]);
 
   const savedAddresses = session
-    ? Repository.getCustomerAddresses(session.profile.id)
+    ? (await Repository.getCustomerAddresses(session.profile.id))
     : [];
 
   const gatewayReadiness = getPaymentGatewayReadiness();

@@ -1,4 +1,5 @@
 import { Repository } from "@/lib/repositories/store";
+import { SEASONS, SEASON_KEYS, getCurrentSeason } from "@/lib/seasons";
 import { checkAdminPagePermission } from "@/lib/auth/session";
 import { AdminAccessDenied } from "@/components/admin/admin-access-denied";
 import { getPaymentGatewayReadiness } from "@/lib/payments/gateways";
@@ -16,10 +17,10 @@ export default async function AdminSettingsPage() {
   const perm = await checkAdminPagePermission("settings:write");
   if (!perm.allowed) return <AdminAccessDenied role={perm.adminRole} />;
 
-  const settings = Repository.getSiteSettings();
+  const settings = (await Repository.getSiteSettings());
   const gatewayStatus = getPaymentGatewayReadiness();
-  const adminUsers = Repository.getAdminUsers();
-  const auditLogs = Repository.getAuditLogs(60);
+  const adminUsers = (await Repository.getAdminUsers());
+  const auditLogs = (await Repository.getAuditLogs(60));
 
   return (
     <div className="space-y-10">
@@ -113,6 +114,27 @@ export default async function AdminSettingsPage() {
               defaultValue={settings.default_prep_hours}
             />
           </div>
+        </div>
+
+        <div className="rounded-md border border-[#E9DFD0] bg-[#FFF8ED] p-4 space-y-2">
+          <Label>চলতি ঋতু (পিঠা সাজানোর ক্রম)</Label>
+          <select
+            name="season_override"
+            defaultValue={settings.season_override ?? ""}
+            className="w-full sm:max-w-md h-11 rounded-md border border-[#E9DFD0] bg-white px-3 text-sm"
+          >
+            <option value="">
+              বাংলা পঞ্জিকা অনুযায়ী স্বয়ংক্রিয় (এখন: {SEASONS[getCurrentSeason()].name_bn})
+            </option>
+            {SEASON_KEYS.map((k) => (
+              <option key={k} value={k}>
+                হাতে নির্ধারণ: {SEASONS[k].name_bn} ({SEASONS[k].months_bn})
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-[#777064]">
+            চলতি ঋতুর পিঠা হোমপেজ ও শপে সবার উপরে দেখায়, তারপর পরের ঋতুগুলো একে একে। শীতের পিঠা আগেভাগে সামনে আনতে চাইলে এখানে “শীত” বাছাই করুন।
+          </p>
         </div>
 
         <div>

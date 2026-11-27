@@ -1,79 +1,104 @@
-# ঘরোয়া পিঠাঘর (Ghoroa Pithaghor)
-### Bengali Homemade Pitha & Cake E-commerce Platform
+# ঘরোয়া পিঠাঘর (Ghoroa Pithaghor) — Homemade Pitha & Cake E-commerce
 
-A production-ready, Bengali-first direct-to-customer (D2C) homemade food e-commerce platform built with **Next.js App Router**, **TypeScript**, **Tailwind CSS**, and **Supabase PostgreSQL**.
+Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · **Drizzle ORM · PostgreSQL** · Render + Neon.
+Same backend flow as FreshMart and Bangal Footwear.
 
----
-
-## 1. Architecture & Documentation
-
-All six primary architectural and product specifications are located in [`/docs`](./docs):
-
-1. [`docs/PRD.md`](./docs/PRD.md) — Product Requirements Document
-2. [`docs/TRD.md`](./docs/TRD.md) — Technical Requirements Document
-3. [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) — System & Security Architecture
-4. [`docs/DATABASE_SCHEMA.md`](./docs/DATABASE_SCHEMA.md) — 24-Table Relational Schema & RLS
-5. [`docs/UI_UX_GUIDELINES.md`](./docs/UI_UX_GUIDELINES.md) — Cultural Bengali Design System
-6. [`docs/DEVELOPMENT_ROADMAP.md`](./docs/DEVELOPMENT_ROADMAP.md) — Phase-by-Phase Delivery Roadmap
+Project documentation lives in [`docs/`](docs): [PRD](docs/PRD.md) · [TRD](docs/TRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Database schema](docs/DATABASE_SCHEMA.md) · [UI/UX](docs/UI_UX_GUIDELINES.md) · [Roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ---
 
-## 2. Quick Start (Local Development)
+## 1. Local development
+
+Requirements: Node.js 20.9+ (tested on 25), npm. No Docker or Postgres install needed — a real PostgreSQL 17 runs from `node_modules` via `embedded-postgres`.
 
 ```bash
-# 1. Install dependencies
 npm install
-
-# 2. Copy environment configuration
-cp .env.example .env.local
-
-# 3. Start development server
-npm run dev
+cp .env.example .env.local          # optional: fill SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD
+npm run db:start                    # terminal 1 — Postgres on port 54330 (data in ./.data/pg)
+npm run db:migrate                  # terminal 2
+npm run db:seed                     # categories, products, collections, zones, coupons, banners, settings
+npm run admin:create                # first Super Admin (asks for email + hidden password)
+npm run dev                         # http://localhost:3000  ·  admin: http://localhost:3000/admin
 ```
 
 > **Bangla font:** the site uses *Li Shohid Abu Sayed* (Unicode) by [Lipighor](https://lipighor.com). Its license does not allow the `.ttf` files to be redistributed, so they are not in this repository. Download the font from lipighor.com and copy `Li Shohid Abu Sayed Unicode.ttf` → `src/app/fonts/ShohidAbuSayed-Regular.ttf` and `Li Shohid Abu Sayed Unicode Italic.ttf` → `src/app/fonts/ShohidAbuSayed-Italic.ttf` before `npm run dev` / `npm run build`. Web-font use also requires written permission from admin@lipighor.com.
 
-Visit `http://localhost:3000` for the customer storefront and `http://localhost:3000/admin` for the RBAC Admin Dashboard.
+| Script | What it does |
+|---|---|
+| `npm run dev` / `build` / `start` | Next.js dev server / production build / production server |
+| `npm run typecheck` / `test` | `tsc --noEmit` · Vitest (starts its own throw-away Postgres on port 54331) |
+| `npm run smoke` | Hits every key route against a running server (`BASE_URL`, default localhost:3000) |
+| `npm run db:start` | Local PostgreSQL 17 (embedded-postgres), port 54330 |
+| `npm run db:generate` / `db:migrate` | Create a migration from `src/lib/db/schema.ts` / apply migrations |
+| `npm run db:seed` | Idempotent seed — safe to re-run; never overwrites existing rows |
+| `npm run db:import-local` | One-time import of the old `data/local-store.json` into PostgreSQL (skips existing rows) |
+| `npm run admin:create` | Create a Super Admin or reset an admin password; clears the admin sign-in lockout and verifies the password |
+| `npm run render:build` | What Render runs: migrate → seed → build |
 
-### Zero-Credential Local Persistence Mode
-When `NEXT_PUBLIC_SUPABASE_URL` is left blank during local evaluation, the unified server repository (`src/lib/repositories/store.ts`) automatically persists all 24 relational entities into a transactional local datastore (`data/local-store.json`) seeded from [`src/lib/seed-data.ts`](./src/lib/seed-data.ts). Every order, stock deduction, coupon redemption, review, and admin edit persists across server restarts—with zero hardcoded product arrays in UI components.
+## 2. How the backend works
 
-Default local bootstrap admin credentials (configurable in `.env.local`):
-- **Email:** `admin@ghoroapithaghor.bd`
-- **Password:** `ChangeMeInProduction!2026`
+- **Schema:** `src/lib/db/schema.ts` (27 tables) → migrations in `drizzle/`.
+- **Repository:** `src/lib/repositories/store.ts` keeps all business rules (pricing, coupons, zones, MOQ, lead times, pre-orders, status transitions, stock) and runs each call as a PostgreSQL unit of work:
+  reads load only the tables that method uses; writes run in a transaction under a global advisory lock and save only changed rows. Stock can therefore never be oversold (tested).
+- **Rate limits:** `rate_limits` table — holds across restarts and multiple instances.
+- **Uploads:** admin images are stored in the `media` table and served from `/media/<id>` — they survive redeploys.
+- **Alerts:** optional Telegram message to the kitchen for every new order.
+- **Health:** `GET /api/health` → `{"data":{"status":"ok","db":"ok"}}`.
 
----
+## 3. Before launch — owner checklist
 
-## 3. Supabase Cloud Setup (Production)
+- [ ] **Admin password:** create your own Super Admin with `npm run admin:create`; never keep a demo password.
+- [ ] **Font permission:** email admin@lipighor.com for web-font permission (footer credit is already in place).
+- [ ] **Photos:** all product photos are sample images — upload real kitchen photos (Admin → পণ্য ও স্টক, ব্যানার).
+- [ ] **Store details:** phone, WhatsApp, email, address, hours, announcement (Admin → সেটিংস).
+- [ ] **Prices & stock:** review every seeded price, variant and stock count.
+- [ ] **Delivery zones & fees:** Admin → ডেলিভারি জোন.
+- [ ] **Coupons:** starter coupons exist — edit or delete in Admin → কুপন ও প্রমোশন.
+- [ ] **Policies:** have the privacy, terms, refund, delivery and food-safety pages reviewed.
 
-1. Create a new project on [Supabase](https://supabase.com).
-2. Run the SQL migrations inside [`supabase/migrations/`](./supabase/migrations) in numeric order:
-   - `0001_initial_schema.sql` (24 tables, enums, constraints, indexes)
-   - `0002_rls_policies.sql` (Row Level Security & `has_admin_role()` RBAC helper)
-   - `0003_triggers_rpc.sql` (`updated_at` triggers, auth profile sync, stock restoration on order cancel)
-3. Execute [`supabase/seed.sql`](./supabase/seed.sql) to populate initial categories and settings.
-4. Create a public Storage bucket named `products` for product photography uploads.
-5. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and server-only `SUPABASE_SERVICE_ROLE_KEY` to your hosting environment variables.
+## 4. Production deployment (Render + Neon — same as the footwear site)
 
----
+1. **Database:** neon.tech → new project (region Singapore) → copy the connection string (`postgresql://…neon.tech/neondb?sslmode=require`).
+2. **Render:** render.com → **New → Blueprint** → pick this GitHub repo (uses [`render.yaml`](render.yaml)), or **New → Web Service** with:
+   Build `npm ci --include=dev && npm run render:build` · Start `npm start` · Health check `/api/health` · Region Singapore.
+3. **Environment variables:**
 
-## 4. Payment Gateways (Bangladesh)
+| Variable | Required | Notes |
+|---|---|---|
+| `DATABASE_URL` | **yes** | Neon connection string |
+| `NEXT_PUBLIC_SITE_URL` | **yes** | `https://your-domain` (sitemap, Open Graph, payment callbacks) |
+| `AUTH_SESSION_SECRET` | **yes** | 32+ random characters (Render "Generate") |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | first deploy | creates the first Super Admin (password 10+ characters) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | optional | new-order alerts |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | optional | `8801XXXXXXXXX` |
+| `BKASH_*`, `NAGAD_*`, `SSLCOMMERZ_*` | optional | online payments — test in sandbox first |
 
-Official server-side integrations are implemented in [`src/lib/payments/gateways.ts`](./src/lib/payments/gateways.ts):
+4. **Font files:** the Lipighor `.ttf` files are not in git. Until permission is granted the build needs them present — either commit them to a **private** repo after permission, or remove the `localFont` block in `src/app/layout.tsx` to fall back to Hind Siliguri.
+5. **Custom domain:** Render → Settings → Custom Domains; add the CNAME at your DNS provider.
 
-- **Cash on Delivery (`CASH_ON_DELIVERY`):** Works immediately; sets `order_status = 'NEW'` and `payment_status = 'PENDING'`.
-- **bKash Tokenized Checkout (`BKASH`):** Requires `BKASH_BASE_URL`, `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`. Callback verified at `/api/payments/bkash/callback`.
-- **Nagad Merchant PGW (`NAGAD`):** Requires `NAGAD_BASE_URL`, `NAGAD_MERCHANT_ID`, `NAGAD_PUBLIC_KEY`, `NAGAD_PRIVATE_KEY`. Callback verified at `/api/payments/nagad/callback`.
-- **SSLCommerz v4 (`SSLCOMMERZ`):** Requires `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWD`, `SSLCOMMERZ_IS_LIVE`. Callback & IPN verified at `/api/payments/sslcommerz/callback` and `/api/payments/sslcommerz/ipn`.
+Each deploy runs migrations and the repeat-safe seed before building. The free plan sleeps after ~15 minutes idle (first visit then takes about a minute).
 
-> **Important:** Missing gateway credentials are never faked or simulated as paid. Orders remain `UNPAID` until verified server-to-server against the official gateway validation endpoint.
+### Database changes later
 
----
+```bash
+npm run db:generate               # after editing src/lib/db/schema.ts — commit the new drizzle/*.sql
+```
+Render applies it on the next deploy (`render:build` runs `drizzle-kit migrate`).
 
-## 5. Scripts & Testing
+### Post-deployment verification
 
-- `npm run dev` — Start local development server
-- `npm test` — Run automated Vitest suite for critical e-commerce business logic
-- `npm run typecheck` — Run strict TypeScript validation (`tsc --noEmit`)
-- `npm run build` — Build production Next.js bundle
-- `npm run seed:reset` — Reset local transactional store back to clean seed state
+- [ ] `GET /api/health` → `db: ok`
+- [ ] `BASE_URL=https://your-domain npm run smoke` passes
+- [ ] Place a COD order → Telegram alert arrives → move it to *ডেলিভারি সম্পন্ন* in `/admin`
+- [ ] Upload a product photo and reload after a redeploy (stored in the database)
+- [ ] `/sitemap.xml` and `/robots.txt` show the real domain
+
+## 5. Project status (2026-11-27)
+
+**Done and tested locally:** storefront (home, shop with filters/search/pagination, categories, seasonal collections, product details with cake customization, cart, checkout with server-side pricing, coupons, zones, idempotent atomic orders, order success, tracking, account, reviews, content & policy pages); full Bangla admin (dashboard with sales chart, orders with detail/notes/invoice/CSV, products, categories, collections, customers, coupons, delivery zones, banners/reviews/inbox/newsletter, staff & roles, settings & audit log); PostgreSQL backend with migrations, seed, import and admin scripts; DB rate limiting; DB image storage; health check; Telegram alerts; 10 automated tests on a real PostgreSQL.
+
+**Not verified / pending:**
+- First live deploy on Render + Neon (needs your accounts).
+- bKash / Nagad / SSLCommerz are written against the public APIs but **untested** (no sandbox credentials).
+- Telegram alerts untested without a bot token.
+- Lipighor web-font permission.

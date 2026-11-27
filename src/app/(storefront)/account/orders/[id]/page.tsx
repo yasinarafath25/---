@@ -25,7 +25,7 @@ export default async function CustomerOrderDetailPage({
 }) {
   const { id } = await params;
   const session = await requireCustomerSession();
-  const order = Repository.getOrderById(id);
+  const order = (await Repository.getOrderById(id));
 
   if (!order || (order.user_id !== session.profile.id && !session.adminRole)) {
     notFound();

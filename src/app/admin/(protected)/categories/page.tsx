@@ -28,11 +28,11 @@ export default async function AdminCategoriesPage({
   if (!perm.allowed) return <AdminAccessDenied role={perm.adminRole} />;
 
   const sp = await searchParams;
-  const categories = Repository.getCategories(true);
-  const products = Repository.queryProducts({
+  const categories = (await Repository.getCategories(true));
+  const products = (await Repository.queryProducts({
     includeInactive: true,
     pageSize: 1000,
-  }).items;
+  })).items;
   const editing = sp.edit ? categories.find((c) => c.id === sp.edit) : undefined;
   const countFor = (id: string) =>
     products.filter((p) => p.category_id === id).length;

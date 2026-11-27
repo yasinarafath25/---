@@ -23,9 +23,9 @@ import type { SiteSettings } from "@/types/domain";
 const NAV_LINKS = [
   { href: "/", label: "হোম" },
   { href: "/shop", label: "সব পিঠা" },
-  { href: "/collections/winter-pitha-festival", label: "শীতকালীন কালেকশন" },
+  { href: "/seasons", label: "ঋতুর পিঠা" },
+  { href: "/occasions", label: "উৎসব ও অনুষ্ঠান" },
   { href: "/category/homemade-cakes", label: "কেক" },
-  { href: "/collections/eid-special", label: "ঈদ স্পেশাল" },
   { href: "/category/special-packages", label: "গিফট বক্স" },
   { href: "/about", label: "আমাদের গল্প" },
   { href: "/contact", label: "যোগাযোগ" },

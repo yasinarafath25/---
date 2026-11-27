@@ -18,10 +18,10 @@ export default async function AdminOrderInvoicePage({
   if (!perm.allowed) return <AdminAccessDenied role={perm.adminRole} />;
 
   const { id } = await params;
-  const order = Repository.getOrderById(id);
+  const order = (await Repository.getOrderById(id));
   if (!order) notFound();
 
-  const settings = Repository.getSiteSettings();
+  const settings = (await Repository.getSiteSettings());
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">

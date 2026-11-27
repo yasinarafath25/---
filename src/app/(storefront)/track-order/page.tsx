@@ -47,7 +47,7 @@ export default async function TrackOrderPage({
   if (orderNum && phone) {
     const hdrs = await headers();
     const ip = hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
-    const rl = checkRateLimit({
+    const rl = await checkRateLimit({
       key: `track:${ip}`,
       limit: 15,
       windowMs: 60_000,
@@ -56,7 +56,7 @@ export default async function TrackOrderPage({
       rateLimited = true;
       retrySec = rl.retryAfterSec;
     } else {
-      matchedOrder = Repository.trackOrderPublic(orderNum, phone);
+      matchedOrder = (await Repository.trackOrderPublic(orderNum, phone));
     }
   }
 

@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
 import { getSessionUser } from "@/lib/auth/session";
 import { roleHasPermission } from "@/lib/services/ecommerce-engine";
 import { verifySameOriginRequest } from "@/lib/security/origin";
-import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { getDb } from "@/lib/db/client";
+import { media } from "@/lib/db/schema";
 
 // Strictly allow raster image formats only (NO SVG to eliminate stored XSS vectors)
 const ALLOWED_TYPES: Record<string, string> = {
@@ -98,26 +96,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const fileName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
+  // Stored in PostgreSQL (`media` table) so uploads survive redeploys on Render.
+  const [row] = await getDb()
+    .insert(media)
+    .values({
+      content_type: file.type,
+      bytes,
+      size: bytes.length,
+      uploaded_by: session.profile.id,
+    })
+    .returning({ id: media.id });
 
-  // Use Supabase Storage if configured
-  const supaAdmin = createSupabaseAdminClient();
-  if (supaAdmin) {
-    const { error } = await supaAdmin.storage
-      .from("products")
-      .upload(fileName, bytes, { contentType: file.type, upsert: false });
-    if (!error) {
-      const { data } = supaAdmin.storage.from("products").getPublicUrl(fileName);
-      return NextResponse.json({ ok: true, url: data.publicUrl });
-    }
-  }
-
-  // Local uploads directory fallback
-  const uploadDir = path.join(process.cwd(), "public", "uploads");
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-  }
-  fs.writeFileSync(path.join(uploadDir, fileName), bytes);
-
-  return NextResponse.json({ ok: true, url: `/uploads/${fileName}` });
+  return NextResponse.json({ ok: true, url: `/media/${row.id}${ext}` });
 }

@@ -50,10 +50,10 @@ export async function GET(request: Request) {
 
   if (type === "orders") {
     const status = (url.searchParams.get("status") || "ALL") as OrderStatus | "ALL";
-    const orders = Repository.getOrders({
+    const orders = (await Repository.getOrders({
       status,
       search: url.searchParams.get("q") ?? undefined,
-    });
+    }));
     csv = toCsv(
       [
         "অর্ডার নম্বর",
@@ -99,7 +99,7 @@ export async function GET(request: Request) {
     );
     filename = `orders-${stamp}.csv`;
   } else if (type === "customers") {
-    const customers = Repository.getCustomersAdmin();
+    const customers = (await Repository.getCustomersAdmin());
     csv = toCsv(
       ["নাম", "মোবাইল", "ইমেইল", "মোট অর্ডার", "মোট ক্রয়", "নিবন্ধন", "অবস্থা"],
       customers.map((c) => [
@@ -116,7 +116,7 @@ export async function GET(request: Request) {
   } else {
     csv = toCsv(
       ["ইমেইল", "তারিখ"],
-      Repository.getNewsletterSubscribers().map((s) => [
+      (await Repository.getNewsletterSubscribers()).map((s) => [
         s.email,
         s.created_at.slice(0, 10),
       ])

@@ -1,138 +1,183 @@
-# Product Requirements Document (PRD)
-## Project: ঘরোয়া পিঠাঘর (Ghoroa Pithaghor) — Bengali Homemade Pitha & Cake E-commerce Platform
+# ঘরোয়া পিঠাঘর (Ghoroa Pithaghor) — Product Requirements Document (PRD)
 
-**Document Version:** 1.0.0  
-**Last Updated:** 2026-11-27  
-**Business Model:** Direct-to-Customer (D2C) Single-Brand Homemade Food E-commerce  
-**Primary Market:** Bangladesh (BDT `৳`, Bengali-first bilingual interface)
+Version 2.0 · 2026-11-27 · Status: Approved for build · Priority keys: **P0** launch-critical · **P1** important · **P2** future
+
+Stack (same flow as FreshMart and Bangal Footwear): Next.js App Router · TypeScript · Tailwind CSS · **PostgreSQL + Drizzle ORM** · local embedded-postgres · **Neon + Render** in production. Technical detail lives in the [TRD](TRD.md).
 
 ---
 
-## 1. Business Overview
+## 1. Product vision
 
-**ঘরোয়া পিঠাঘর (Ghoroa Pithaghor)** is a direct-to-customer online platform dedicated to authentic Bangladeshi homemade traditional pitha, artisanal homemade cakes, and seasonal festival food packages. Every item is prepared in a home kitchen by the business owner and household culinary team using traditional Bengali recipes, freshly ground rice flour (*atop chal*), date palm jaggery (*khejur gur*), fresh coconut, pure milk (*kheer*), and quality baking ingredients.
+"বাংলার পিঠা, ঘরের ভালোবাসায়" — a single family kitchen selling authentic Bangladeshi homemade pitha, homemade cakes and festival gift boxes online. Ordering should feel as trustworthy as buying from a relative: honest photos, ingredients and allergens up front, clear preparation time and delivery date, and cash on delivery by default.
 
-Unlike generic fast-food delivery apps or multi-vendor marketplaces, this platform represents a single trusted family kitchen. It bridges rural Bangladeshi culinary heritage—winter mornings by the clay stove, Nabanna harvest celebrations, Pohela Boishakh hospitality, and Eid family dawat—with a modern, transparent, mobile-first online ordering experience.
+Integrity rules (non-negotiable): no fake reviews, ratings, certifications or shop addresses; reviews only from real delivered orders; seasonal limits, batch limits, lead times and pre-order dates are always shown before checkout; an unconfigured payment gateway is never shown as "paid".
 
-### Truthfulness & Brand Integrity Principles
-- **No fabricated claims:** Never display invented physical storefronts, fake food-safety certifications, or fabricated ratings/testimonials.
-- **Verified reviews only:** Customer reviews appear on the storefront only when submitted by real customers and moderated/verified against real orders.
-- **Transparent availability:** Seasonal items, daily batch limits, preparation lead times, minimum order quantities, and pre-order windows are explicitly communicated before checkout.
+## 2. Business goals
 
----
+| Goal | Metric (first 6 months) |
+|---|---|
+| Move orders off Facebook/WhatsApp inboxes | ≥ 70% of orders placed through the website |
+| Acquire customers | 1,000 registered customers |
+| Conversion | ≥ 2.5% session-to-order |
+| Retention | ≥ 35% of customers order again within one season |
+| Basket size | Average order ≥ ৳1,200 |
+| Kitchen operations | ≥ 95% of orders delivered on the promised date/slot; zero oversold batches |
 
-## 2. Business Objectives
+## 3. Personas
 
-1. **Direct Digital Storefront:** Replace fragmented manual social-media inbox ordering with a structured catalog, automated stock/batch tracking, and accurate zone-based delivery pricing.
-2. **Cultural & Emotional Resonance:** Present traditional Bangladeshi pitha and homemade cakes in a warm, trustworthy Bengali-first visual experience (`#245C45` Deep Bengali Green, `#B65F3D` Warm Terracotta, `#FFF8ED` Warm Cream, `#D6A64F` Mustard Gold).
-3. **Seasonal Agility:** Empower the kitchen team to launch and schedule seasonal collections (Winter Pitha Festival, Nabanna, Pohela Boishakh, Eid-ul-Fitr, Eid-ul-Adha) without code changes.
-4. **Made-to-Order Precision:** Capture custom cake specifications (weight, flavor, message on cake, preferred delivery date/slot, custom notes), preparation times, and allergen disclosures accurately.
-5. **Operational Control:** Centralize order lifecycle management (`NEW` → `CONFIRMED` → `PREPARING` → `READY_FOR_DELIVERY` → `OUT_FOR_DELIVERY` → `DELIVERED` / `CANCELLED`), invoice printing, coupon promotions, and inventory control in a role-protected Admin Dashboard.
+| Persona | Needs | Pain points today |
+|---|---|---|
+| **ফারহানা, 34, working mother (Dhanmondi)** | Fresh bhapa/patishapta on weekends, homemade birthday cakes without preservatives | Doesn't know ingredients, prep time or delivery slot until she messages and waits |
+| **তানভীর, 28, young professional (Uttara)** | Winter and Eid gift boxes delivered to parents on a chosen date | Inbox ordering is slow; no confirmation or tracking |
+| **রাবেয়া, 52, homemaker (Chattogram)** | Bulk nakshi/pakan pitha for family events; large Bangla text; phone/WhatsApp help | Small text, confusing forms, unclear courier charges |
+| **Kitchen owner / staff** | One list of today's orders, cake messages, stock and delivery addresses | Orders scattered across chats; batches oversold |
 
----
+## 4. Problems → solutions
 
-## 3. Target Customers & Personas
-
-### Target Market Segments
-- Urban and suburban households in Bangladesh craving authentic village-style pitha without the time or equipment to grind rice and steam pitha at home.
-- Families hosting Eid gatherings, winter dawats, weddings, *gaye holud*, or Nabanna celebrations seeking curated gift boxes and combo platters.
-- Parents and professionals ordering preservative-free, homemade birthday and tea cakes customized for family occasions.
-- Corporate or family gift-senders ordering traditional Bengali sweet & pitha gift boxes for relatives.
-
-### Customer Personas
-
-| Persona | Profile | Core Need | Pain Point Solved |
-|---|---|---|---|
-| **ফারহানা রহমান (Farhana, 34, Dhaka)** | Working mother of two in Dhanmondi | Wants fresh Bhapa Pitha, Patishapta, and homemade vanilla birthday cakes made without commercial preservatives | Knows exact ingredients, allergens, preparation time, and delivery slot before paying |
-| **তানভীর আহমেদ (Tanvir, 28, Uttara)** | Young professional ordering winter & Eid gift boxes for parents and in-laws | Curated *Winter Special Box* and *Eid Gift Box* with clean packaging and scheduled delivery date | Pre-order calendar, custom gift/delivery instructions, bKash/SSLCommerz or COD payment |
-| **রাবেয়া বেগম (Rabeya, 52, Chattogram/Suburban)** | Homemaker ordering bulk traditional pitha (Nakshi Pitha, Pakan Pitha, Beni Pitha) for family gatherings | Easy mobile navigation with large Bengali text, clear per-box weights, and phone/WhatsApp support | Readable Hind Siliguri typography, straightforward mobile checkout, transparent delivery zone charges |
-
----
-
-## 4. Product Taxonomy & Categorization
-
-All categories, subcategories, products, variants, prices, and seasonal schedules are managed dynamically via `/admin`.
-
-1. **Winter Pitha (শীতকালীন পিঠা):** Bhapa Pitha, Chitoi Pitha, Patishapta Pitha, Dudh Chitoi, Puli Pitha, Gokul Pitha, Teler Pitha, Malpua, Pakan Pitha, Nakshi Pitha, and regional winter specialties.
-2. **Traditional Pitha (ঐতিহ্যবাহী পিঠা):** Beni Pitha, Jhuri Pitha, Jhuri Pakan, Shondesh-style homemade sweets, traditional rice-based pitha, regional village pitha.
-3. **Summer & Year-Round Pitha (সারা বছরের পিঠা):** Shelf-stable crisp pitha (Nakshi, Jhuri, Teler Pitha, Semai/Suji pitha) suitable for year-round preparation.
-4. **Eid Special (ঈদ স্পেশাল):** Eid-ul-Fitr & Eid-ul-Adha platters, family gathering trays, special occasion gift boxes, pre-order Eid packages.
-5. **Festival Specials (উৎসব স্পেশাল):** Pohela Boishakh, Nabanna Utsab, Winter Pitha Festival, family occasions, wedding & event bulk orders.
-6. **Homemade Cakes (ঘরে তৈরি কেক):** Chocolate Cake, Vanilla Cake, Red Velvet Cake, Black Forest Cake, Birthday Cake, Customized Cake, Tea Cake, Cupcakes.
-7. **Special Packages (স্পেশাল প্যাকেজ ও গিফট বক্স):** Family Pitha Box, Winter Special Box, Eid Gift Box, Traditional Bengali Pitha Combo, Custom Party Packages.
+| Problem | Solution |
+|---|---|
+| Can't trust homemade food online | Ingredients, allergens, shelf life, storage, "made to order" badges; verified-purchase reviews only |
+| Prep time / seasonality unclear | Per-product lead time, seasonal windows, pre-order release dates, daily batch limits enforced at checkout |
+| Custom cakes lost in chat | Cake module: weight, flavor, 60-char message, date, notes — snapshotted on the order |
+| Fear of online payment | Cash on delivery by default; bKash / Nagad / SSLCommerz only when configured |
+| Wrong delivery charges | Admin-managed delivery zones with fee, free-delivery threshold, COD and perishable rules |
+| Oversold batches | Atomic stock deduction under a database write lock; stock restored on cancellation |
+| Owner misses new orders | Telegram alert to the kitchen for every order; admin "needs attention" panel |
 
 ---
 
-## 5. Core Features & Functional Requirements
+## 5. Feature requirements
 
-### 5.1 Product Discovery & Storefront
-- **FR-01:** Dynamic Announcement Bar displaying active seasonal notices, delivery cutoffs, or free-delivery thresholds.
-- **FR-02:** Culturally rich Homepage featuring Hero CTA, Featured Categories, Active Seasonal Collections, Bestselling Products, Homemade Kitchen Story, Special Packages, Genuine Value Pillars (*ঘরে তৈরি*, *অর্ডার অনুযায়ী প্রস্তুত*, *ঐতিহ্যবাহী রেসিপি*, *যত্নসহকারে প্যাকেজিং*), Verified Customer Reviews, Authentic Product Gallery, and Newsletter subscription.
-- **FR-03:** Full Catalog (`/shop`) supporting multi-criteria filtering (category, seasonal collection, price range, availability/pre-order status), keyword search (Bengali & English), sorting (featured, price low-to-high, price high-to-low, newest), and pagination.
-- **FR-04:** Dedicated Category (`/category/[slug]`) and Seasonal Collection (`/collections/[slug]`) landing pages with banners, descriptions, and SEO metadata.
+### 5.1 Customer registration & authentication — P0
+- Register with name, Bangladeshi mobile (`01[3-9]XXXXXXXX`), email, password (≥ 8 characters).
+- Login with email **or** mobile + password; logout clears the session.
+- Session: signed, `HttpOnly`, `SameSite=Lax`, `Secure` in production; signing secret required in production (`AUTH_SESSION_SECRET`).
+- Rate limits stored in PostgreSQL (shared by every server instance): login 12/min per IP, register 8/min per IP, admin login 8/min per IP.
+- Suspended accounts cannot log in and existing sessions stop working.
 
-### 5.2 Product Details & Homemade Food Metadata
-- **FR-05:** Product Detail Page (`/product/[slug]`) displaying multi-image gallery, Bengali & English names, pricing/discounts, variant selector, stock count, preparation lead time (e.g., 4 hours / 24 hours notice), minimum order quantity (MOQ), weight/piece count, ingredients, allergen badges (milk, gluten, nuts, eggs, sesame), shelf life, storage instructions, and pre-order release dates.
-- **FR-06:** **Cake Customization Module:** For customizable cake products, capture weight (`0.5 kg`, `1 kg`, `1.5 kg`, `2 kg` or variant-based), flavor selection, custom message on cake (up to 60 chars), target delivery date, and special decoration/dietary instructions.
+**Acceptance:** duplicate email or mobile rejected with a clear Bangla message; wrong password shows a generic error; passwords stored as salted scrypt hashes; a suspended customer is logged out on the next request.
 
-### 5.3 Shopping Cart
-- **FR-07:** Persistent Cart (`/cart` and slide-out cart drawer) supporting variant-level & cake-customization line items, MOQ enforcement, stock ceiling checks, live subtotal, zone-based delivery charge estimator, server-validated coupon code application, and net payable total.
+### 5.2 Product discovery & search — P0
+- `/shop` with keyword search (Bangla & English), filters (category, seasonal collection, price range, availability: in stock / pre-order / seasonal) and sorting (featured, newest, price ↑/↓), paginated.
+- Empty and no-result states.
 
-### 5.4 Checkout, Delivery & Payments
-- **FR-08:** Checkout (`/checkout`) capturing recipient name, Bangladesh mobile number (`01[3-9]XXXXXXXX`), District, Upazila, Area, detailed street address, delivery instructions, preferred delivery date (respecting product lead time & pre-order schedule), and preferred delivery time window.
-- **FR-09:** Server-side recalculation of item prices, variant adjustments, coupon discounts, and zone-based delivery charges (including free-delivery threshold logic).
-- **FR-10:** Idempotency protection preventing duplicate orders from double clicks or network retries.
-- **FR-11:** Payment options supporting **Cash on Delivery (COD)**, **bKash**, **Nagad**, and **SSLCommerz** via official gateway APIs. Payment status (`UNPAID`, `PENDING`, `PAID`, `FAILED`, `REFUNDED`) is tracked independently from Order status. Never simulate fake paid statuses when gateway credentials are absent.
+**Acceptance:** filters combine; the URL reflects filters so links are shareable; results are server-rendered (SEO).
 
-### 5.5 Customer Accounts & Order Tracking
-- **FR-12:** Customer Registration, Login, Logout, and Password Management.
-- **FR-13:** Customer Dashboard (`/account`) with profile editing, saved delivery addresses (`customer_addresses`), full order history, itemized order details with price snapshots, live visual order status tracker, and verified order review submission.
-- **FR-14:** Guest/Quick Order Tracking lookup (`/track-order`) using Order Number + Phone Number.
+### 5.3 Categories & seasonal collections — P0
+- Admin-managed categories (Bangla/English name, slug, image, description, sort order, active flag).
+- Seasonal collections (শীতকালীন পিঠা উৎসব, নবান্ন, পহেলা বৈশাখ, ঈদ) with banner, badge, date window, product list and "show on home page" flag.
+- Pages `/category/[slug]` and `/collections/[slug]`.
 
-### 5.6 Seasonal Product Management
-- **FR-15:** Products support year-round availability, seasonal-only windows (`start_date` to `end_date`), pre-order-only mode with earliest delivery date, daily batch caps, or manual out-of-stock toggles. Unavailable products cannot be purchased.
+**Acceptance:** inactive categories/collections are hidden from the storefront; a category with products cannot be deleted (must be deactivated or emptied first).
 
-### 5.7 Admin Dashboard (`/admin`) & Role-Based Access Control
-- **FR-16:** Protected by server-side RBAC supporting `SUPER_ADMIN`, `ADMIN`, `ORDER_MANAGER`, and `CONTENT_MANAGER`.
-- **FR-17:** KPI Overview (total orders, today's orders, total revenue, pending/completed counts, bestselling products, recent orders, low-stock alerts).
-- **FR-18:** Complete CRUD for Products, Variants, Images, Categories, Inventory, and Seasonal Availability.
-- **FR-19:** Order Management workflow (`NEW`, `CONFIRMED`, `PREPARING`, `READY_FOR_DELIVERY`, `OUT_FOR_DELIVERY`, `DELIVERED`, `CANCELLED`), payment status inspection, customer details, and printable thermal/A4 Bengali-English Order Invoices (`/admin/orders/[id]/invoice`).
-- **FR-20:** Seasonal Campaign builder, Coupon/Promotion manager, Delivery Zone & Charge manager, Customer directory (searchable by phone), Content/Banner CMS, Site Settings manager, Contact message inbox, and immutable Audit Log viewer.
+### 5.3a Six-season (ষড়ঋতু) ordering & occasion shelves — P0
+- Every product can be tagged with one or more Bengali seasons — গ্রীষ্ম (১৪ এপ্রিল–১৪ জুন), বর্ষা (১৫ জুন–১৫ আগস্ট), শরৎ (১৬ আগস্ট–১৬ অক্টোবর), হেমন্ত (১৭ অক্টোবর–১৫ ডিসেম্বর), শীত (১৬ ডিসেম্বর–১৩ ফেব্রুয়ারি), বসন্ত (১৪ ফেব্রুয়ারি–১৩ এপ্রিল) — per Bangladesh's revised Bangla calendar, evaluated in Bangladesh time. No season = year-round.
+- The current season is detected automatically; the admin can override it in Settings (e.g. bring শীত forward while the calendar still says হেমন্ত).
+- **Ordering everywhere products are listed by default:** current season first → next season → … through all six steps → year-round products last.
+- Homepage: "ঋতু অনুযায়ী পিঠা" right after the hero, six steps in rotation order (each product shown once, under its nearest season); `/seasons` shows all six seasons with full lists and an empty-state note for seasons with no pitha yet.
+- Occasions — ঈদ, বিয়ে ও গায়ে হলুদ, পহেলা বৈশাখ, নবান্ন, পৌষ সংক্রান্তি, জন্মদিন, পারিবারিক অনুষ্ঠান — each in its own section, one after another in this fixed order, on the homepage and at `/occasions`.
+- Shop filters `?season=` and `?occasion=`; admin product form has season and occasion checkboxes; product list shows season badges.
+
+**Acceptance:** on 27 Nov the order is হেমন্ত → শীত → বসন্ত → গ্রীষ্ম → বর্ষা → শরৎ; on 16 Dec it becomes শীত first; with the override set to বর্ষা the বর্ষা pitha is first in `/shop` (automated tests).
+
+### 5.4 Product details & homemade-food metadata — P0
+- Gallery, Bangla/English name, price and discount, variants (e.g. ৬ পিস / ১২ পিস, ১ কেজি), stock, preparation time, advance notice, minimum/maximum quantity, ingredients, allergens, shelf life, storage instructions, pre-order release date.
+- **Cake customization**: weight, flavor, message on cake (≤ 60 characters), delivery date, instructions.
+- JSON-LD `Product` + `BreadcrumbList`.
+
+**Acceptance:** unavailable, out-of-season or out-of-stock products cannot be added; a cake with flavors cannot be ordered without choosing one.
+
+### 5.5 Shopping cart — P0
+- Browser-persisted cart with variant and cake-customization lines, quantity bounded by MOQ and stock, live subtotal, zone delivery estimate, coupon preview.
+
+**Acceptance:** tampering with prices in the browser has no effect — the server recalculates every line at checkout.
+
+### 5.6 Checkout — P0
+- Recipient, mobile, district, upazila, area, address, delivery instructions, delivery date (respects lead time and pre-order date) and time slot, delivery zone, coupon, payment method.
+- Guest checkout allowed; logged-in customers get the order in their account.
+- Server recomputes prices, coupon and delivery fee and places the order **in one PostgreSQL transaction under a write lock**, decrementing stock atomically.
+- Idempotency key per checkout form.
+
+**Acceptance:** double-submit never creates two orders; two customers buying the last items at the same moment can never both succeed (automated test); the success page shows order details only to the buyer (signed receipt cookie), owner or staff.
+
+### 5.7 Order management — P0
+- Status flow `NEW → CONFIRMED → PREPARING → READY_FOR_DELIVERY → OUT_FOR_DELIVERY → DELIVERED`, or `CANCELLED` from any open state; payment status tracked separately (`UNPAID, PENDING, PAID, FAILED, REFUNDED`). Bangla labels everywhere.
+- Customer: order list, detail with timeline, guest tracking at `/track-order` (order number + mobile, rate-limited).
+- Staff: list with status tabs and counts, search, delivery-date filter, pagination, CSV export; detail page with items, cake messages, timeline, payment records, internal notes, call / WhatsApp buttons; printable invoice.
+
+**Acceptance:** invalid transitions are rejected server-side and not offered in the UI; cancelling requires a reason and restores stock; every change is written to the status history and the audit log.
+
+### 5.8 Payments — P0 (COD) / P1 (online)
+- Cash on delivery always available (unless disabled for a zone).
+- bKash Tokenized Checkout, Nagad PGW and SSLCommerz v4 adapters with server-side verification and replay protection on callbacks/IPN.
+- Each gateway is hidden or reported "not configured" until its credentials exist.
+
+**Acceptance:** a forged success redirect never marks an order paid; with no credentials the order stays `UNPAID` and the customer sees a plain-language note.
+
+### 5.9 Delivery management — P0
+- Delivery zones: Bangla/English name, district, upazila, areas, ETA text, base charge, free-delivery threshold, COD allowed, perishable allowed, time slots, active flag.
+
+**Acceptance:** the fee shown in cart/checkout equals the server-computed fee; perishable items cannot be ordered to a dry-courier-only zone.
+
+### 5.10 Coupons & promotions — P0
+- Percentage or fixed amount; minimum order, maximum discount, usage limit, expiry, active flag; codes unique.
+- Admin can create, edit, toggle and delete; expired/exhausted coupons are labelled.
+
+**Acceptance:** expired, exhausted or below-minimum coupons are rejected with a specific message; discount never exceeds subtotal; usage count increases only on a placed order.
+
+### 5.11 Customer accounts — P0
+- Profile, password change, saved addresses, order history and detail, verified-purchase review submission.
+
+### 5.12 Reviews & ratings — P1
+- 1–5 stars + comment, only for products in the customer's own order; auto-published when the order is delivered, otherwise queued for moderation; admin can approve, hide or delete.
+
+### 5.13 Notifications — P1
+- **Telegram** new-order alert to the kitchen (items, cake messages, address, slot, total, admin link) — optional `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`; failures never block checkout.
+- SMS / WhatsApp status updates to customers — P2.
+
+### 5.14 Admin dashboard — P0
+- Greeting, "needs attention" panel (new orders, low stock, unanswered messages, pending reviews), KPIs (today's orders, open orders, revenue, average order value, delivered/total), 14-day sales chart with week-over-week trend, order status breakdown, today's deliveries, recent orders, low-stock list, best sellers.
+
+### 5.15 Products & inventory — P0
+- Product CRUD with variants, image upload, availability mode (year-round / seasonal / pre-order only / unavailable), stock, low-stock threshold, daily batch limit; search, category and low-stock/inactive filters.
+- Uploaded images stored in PostgreSQL (`media` table) so they survive redeploys.
+
+### 5.16 Customers — P0
+- Directory with search, sort (newest / highest spend / most orders), repeat-customer count, CSV export; customer page with order history, addresses, reviews, call/WhatsApp, suspend/reactivate.
+
+### 5.17 Content & support — P1
+- Banners (hero / promo / gallery) with image upload, order and active flag; announcement bar; about, contact form (stored, rate-limited), policy pages; newsletter signup with CSV export; contact inbox with resolve/delete.
+
+### 5.18 Staff, roles & audit — P0
+- Roles: সুপার অ্যাডমিন (everything), অ্যাডমিন (all but staff management), অর্ডার ম্যানেজার (orders & customers), কন্টেন্ট ম্যানেজার (banners, collections, reviews, inbox).
+- Super Admin adds staff, changes roles, blocks access; the last active Super Admin can never be demoted or blocked; nobody can change their own role.
+- Every admin write is recorded in the audit log (shown in Bangla in Settings).
+- `npm run admin:create` creates or resets a Super Admin from the terminal.
+
+**Acceptance:** each role sees only its menu items; every admin page and server action re-checks the permission server-side.
+
+### 5.19 SEO — P0
+- Server rendering, unique titles/descriptions, Open Graph, `sitemap.xml`, `robots.txt`, product & breadcrumb JSON-LD, Bangla `lang`, image alt text.
+
+### 5.20 Mobile experience & Bangla typography — P0
+- Mobile-first layouts, tap targets ≥ 44 px, collapsible filters and admin menu; Bangla text in *Li Shohid Abu Sayed* (Lipighor, web-font permission required) with Hind Siliguri fallback; English and numbers in Inter.
+
+### 5.21 Operations — P0
+- `GET /api/health` reports app and database status; `npm run smoke` checks every key route against any URL.
+- Render build runs migrations and the repeat-safe seed before building.
+
+### P2 backlog
+Online payment go-live per gateway, customer SMS/WhatsApp notifications, password reset by email/OTP, wishlist, courier integration (Pathao / Steadfast / RedX) for dry pitha, subscription winter pitha box, loyalty points, inventory movement history screen, reports by date range and category.
 
 ---
 
-## 6. E-Commerce User Journeys
+## 6. Acceptance criteria — release gate (P0)
 
-1. **Seasonal Pitha Buyer:** Lands on Homepage → clicks *শীতকালীন পিঠা উৎসব* → filters "Available Today" → opens *ভাপা পিঠা (খেজুর গুড় ও নারিকেল)* → selects "Box of 6 pcs" → adds *পাটিসাপটা পিঠা* → views Cart → selects "Dhaka Metro - Dhanmondi" zone → enters coupon → completes Checkout via COD → views Order Confirmation & Tracking timeline.
-2. **Custom Birthday Cake Buyer:** Navigates to `/category/homemade-cakes` → selects *কাস্টমাইজড হোমমেড বার্থডে কেক* → chooses `1 Kg`, `Chocolate Fudge`, writes `"শুভ জন্মদিন আরিয়ান"`, selects delivery date ≥ 24h ahead → adds to cart → logs in / registers → pays via SSLCommerz/bKash (or COD if enabled) → tracks `PREPARING` → `OUT_FOR_DELIVERY`.
-3. **Kitchen Admin Operations:** Logs into `/admin` → sees 4 `NEW` orders & low stock alert on *নকশি পিঠা* → opens Order `#GP-20261127-1042` → confirms phone & cake message → updates status to `CONFIRMED` then `PREPARING` → prints kitchen/delivery invoice → marks `DELIVERED`.
-
----
-
-## 7. Non-Functional Requirements
-
-- **Performance:** Server-rendered storefront pages with LCP < 2.5s on 4G mobile connections; optimized responsive images (`next/image`) and zero-CLS self-hosted Google Fonts (`Hind Siliguri` + `Inter`).
-- **Mobile-First Usability:** Touch targets ≥ 44×44px, no horizontal scroll on 320px–430px viewports, sticky mobile cart/navigation ergonomics, readable Bengali line-height (`1.6–1.75`).
-- **Security & Privacy:** Row Level Security (RLS) on all 24 PostgreSQL tables, server-only secret keys, Zod validation on every mutation, rate limiting on auth/checkout/contact endpoints, zero storage of raw card/PIN credentials, and audit logging of privileged actions.
-- **Accessibility:** WCAG 2.1 AA color contrast ratios across `#245C45`, `#29251F`, and `#FFF8ED`; semantic landmarks, keyboard navigation, and screen-reader labels.
-- **SEO:** Dynamic Metadata API, Open Graph tags, `sitemap.xml`, `robots.txt`, JSON-LD `Product` and `BreadcrumbList` schemas.
-
----
-
-## 8. Future Scalability
-
-- Automated SMS / WhatsApp order status notifications via local Bangladeshi gateways (SSL Wireless / BulkSMSBD / WhatsApp Cloud API).
-- Delivery rider dispatch integration (Pathao Courier / Steadfast / RedX APIs for dry year-round pitha nationwide shipping).
-- Subscription pitha boxes (weekly winter breakfast pitha box).
-- Loyalty points for repeat family customers.
-
----
-
-## 9. Acceptance Criteria
-
-1. All 11 storefront page groups and `/admin` modules render without runtime, console, or TypeScript errors.
-2. Stock decrements atomically upon order placement; out-of-stock or out-of-season items cannot be checked out.
-3. Server-side checkout recalculates totals, enforces MOQ and lead-time dates, validates coupons, applies zone delivery fees, and blocks duplicate submissions via idempotency keys.
-4. Payment status and order status remain decoupled; unconfigured external payment gateways clearly report configuration requirements instead of faking success.
-5. Admin routes enforce role permissions server-side and record audit logs on state-changing operations.
-6. Responsive layout passes mobile (360px), tablet (768px), and desktop (1280px+) checks with crisp Bengali typography.
+1. A new customer can register, add a pitha box and a customized cake, apply a valid coupon, check out with COD, and see the order in their account and on `/track-order`.
+2. The kitchen receives the Telegram alert; staff move the order through every status to `DELIVERED`, printing the invoice on the way; the customer timeline shows each change.
+3. Stock decreases on order and is restored on cancellation; two simultaneous orders for the last items never both succeed (`npm test`).
+4. Admin can create, edit, deactivate and delete a product, category, collection, coupon, delivery zone and banner; the storefront updates accordingly.
+5. Non-staff users are redirected from every `/admin` route, and every admin server action and export rejects them; each role sees only its modules.
+6. `npm run db:migrate && npm run db:seed` succeeds on an empty Neon database and again on a populated one without overwriting admin edits.
+7. `/api/health` returns `db: ok` and `npm run smoke` passes against the live URL.
+8. All pages render without horizontal scroll at 360 px, 768 px and 1440 px.

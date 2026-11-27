@@ -42,7 +42,7 @@ export default async function AdminOrderDetailPage({
   if (!perm.allowed) return <AdminAccessDenied role={perm.adminRole} />;
 
   const { id } = await params;
-  const order = Repository.getOrderById(id);
+  const order = (await Repository.getOrderById(id));
   if (!order) notFound();
 
   const waNumber = "88" + normalizeBDPhone(order.customer_phone);

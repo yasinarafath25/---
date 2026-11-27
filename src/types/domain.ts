@@ -101,6 +101,10 @@ export interface Product {
   is_customizable_cake: boolean;
   available_flavors: string[];
   tags: string[];
+  /** Bengali seasons (SeasonKey) this product belongs to; empty = year-round. */
+  seasons: string[];
+  /** Occasions (OccasionKey) such as eid, wedding, boishakh. */
+  occasions: string[];
   is_featured: boolean;
   is_bestseller: boolean;
   is_active: boolean;
@@ -355,6 +359,8 @@ export interface Review {
 }
 
 export interface SiteSettings {
+  /** Admin override for the current Bengali season (SeasonKey); null = follow the calendar. */
+  season_override?: string | null;
   business_name_bn: string;
   business_name_en: string;
   tagline_bn: string;

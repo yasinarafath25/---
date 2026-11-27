@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/session";
 import { Repository } from "@/lib/repositories/store";
 import { initiateOrderPayment } from "@/lib/payments/gateways";
+import { notifyNewOrder } from "@/lib/services/telegram";
 
 export async function POST(request: Request) {
   try {
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     const ip =
       hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
 
-    const rl = checkRateLimit({
+    const rl = await checkRateLimit({
       key: `checkout:${ip}`,
       limit: 12,
       windowMs: 60_000,
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
     const session = await getSessionUser();
     const data = parsed.data;
 
-    const { order, isDuplicate } = Repository.placeOrderAtomic({
+    const { order, isDuplicate } = (await Repository.placeOrderAtomic({
       idempotency_key: data.idempotency_key,
       user_id: session?.profile.id ?? null,
       customer_name: data.customer_name,
@@ -78,7 +79,10 @@ export async function POST(request: Request) {
         quantity: i.quantity,
         customization: i.customization,
       })),
-    });
+    }));
+
+    // Telegram alert to the kitchen team (never blocks or fails checkout)
+    if (!isDuplicate) void notifyNewOrder(order);
 
     // Issue signed HttpOnly receipt cookie so ONLY the buyer can view PII on /order-success
     await createOrderReceiptCookie(order.order_number);
@@ -86,12 +90,12 @@ export async function POST(request: Request) {
     const paymentInit = await initiateOrderPayment(order);
 
     if (paymentInit.providerPaymentId) {
-      Repository.recordGatewayVerification({
+      (await Repository.recordGatewayVerification({
         orderId: order.id,
         provider: order.payment_method,
         status: "PENDING",
         providerPaymentId: paymentInit.providerPaymentId,
-      });
+      }));
     }
 
     return NextResponse.json({

@@ -9,8 +9,8 @@ export const metadata: Metadata = {
     "ঘরোয়া পিঠাঘরের সাথে ফোনে, হোয়াটসঅ্যাপে অথবা মেসেজ ফর্মের মাধ্যমে যোগাযোগ করুন।",
 };
 
-export default function ContactPage() {
-  const settings = Repository.getSiteSettings();
+export default async function ContactPage() {
+  const settings = (await Repository.getSiteSettings());
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">

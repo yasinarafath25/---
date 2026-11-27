@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const order = Repository.getOrderByNumber(tranId);
+  const order = (await Repository.getOrderByNumber(tranId));
   if (!order) {
     return NextResponse.json({ ok: false, error: "Order not found" }, { status: 404 });
   }
@@ -35,13 +35,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: check.reason }, { status: 400 });
   }
 
-  Repository.recordGatewayVerification({
+  (await Repository.recordGatewayVerification({
     orderId: order.id,
     provider: "SSLCOMMERZ",
     status: "PAID",
     providerPaymentId: valId,
     providerTrxId: check.bankTranId ?? null,
-  });
+  }));
 
   return NextResponse.json({ ok: true });
 }

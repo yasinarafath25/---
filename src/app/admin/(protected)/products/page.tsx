@@ -7,11 +7,11 @@ export default async function AdminProductsPage() {
   const perm = await checkAdminPagePermission("catalog:write");
   if (!perm.allowed) return <AdminAccessDenied role={perm.adminRole} />;
 
-  const products = Repository.queryProducts({
+  const products = (await Repository.queryProducts({
     includeInactive: true,
     pageSize: 1000,
-  }).items;
-  const categories = Repository.getCategories(true);
+  })).items;
+  const categories = (await Repository.getCategories(true));
 
   return <ProductManagerClient products={products} categories={categories} />;
 }

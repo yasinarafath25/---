@@ -32,9 +32,9 @@ export default async function AdminOrdersPage({
   const activeStatus = (
     ORDER_STATUS_ORDER.includes(sp.status as OrderStatus) ? sp.status : "ALL"
   ) as OrderStatus | "ALL";
-  let orders = Repository.getOrders({ status: activeStatus, search: sp.q });
+  let orders = (await Repository.getOrders({ status: activeStatus, search: sp.q }));
   if (sp.date) orders = orders.filter((o) => o.delivery_date.startsWith(sp.date!));
-  const counts = Repository.getOrderStatusCounts();
+  const counts = (await Repository.getOrderStatusCounts());
   const totalAll = Object.values(counts).reduce((a, b) => a + b, 0);
 
   const page = Math.max(1, Number(sp.page) || 1);

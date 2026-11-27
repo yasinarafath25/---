@@ -29,11 +29,11 @@ export default async function AdminProtectedLayout({
   children: React.ReactNode;
 }) {
   const admin = await requireAdminSession();
-  const newOrders = Repository.getOrderStatusCounts().NEW;
-  const openMessages = Repository.getContactMessages().filter(
+  const newOrders = (await Repository.getOrderStatusCounts()).NEW;
+  const openMessages = (await Repository.getContactMessages()).filter(
     (m) => !m.is_resolved
   ).length;
-  const pendingReviews = Repository.getAllReviewsAdmin().filter(
+  const pendingReviews = (await Repository.getAllReviewsAdmin()).filter(
     (r) => !r.is_approved
   ).length;
   const visibleNav = ADMIN_NAV.filter(

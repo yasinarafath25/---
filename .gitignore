@@ -30,3 +30,6 @@ next-env.d.ts
 # Lipighor font files: license forbids redistributing/uploading the TTFs.
 # Copy them into src/app/fonts/ locally (see README).
 src/app/fonts/*.ttf
+
+# Local PostgreSQL data (npm run db:start)
+.data/

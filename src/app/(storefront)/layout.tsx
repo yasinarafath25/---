@@ -9,7 +9,7 @@ export default async function StorefrontLayout({
   children: React.ReactNode;
 }) {
   const [settings, session] = await Promise.all([
-    Promise.resolve(Repository.getSiteSettings()),
+    Promise.resolve((await Repository.getSiteSettings())),
     getSessionUser(),
   ]);
 

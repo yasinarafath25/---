@@ -10,7 +10,7 @@ async function handleSslCallback(request: Request) {
   if (!orderId) {
     return NextResponse.redirect(new URL("/shop", url.origin));
   }
-  const order = Repository.getOrderById(orderId);
+  const order = (await Repository.getOrderById(orderId));
   if (!order) {
     return NextResponse.redirect(new URL("/shop", url.origin));
   }
@@ -48,13 +48,13 @@ async function handleSslCallback(request: Request) {
       order.total_amount
     );
     if (check.verified) {
-      Repository.recordGatewayVerification({
+      (await Repository.recordGatewayVerification({
         orderId: order.id,
         provider: "SSLCOMMERZ",
         status: "PAID",
         providerPaymentId: valId,
         providerTrxId: check.bankTranId ?? null,
-      });
+      }));
       return NextResponse.redirect(
         new URL(
           `/order-success/${encodeURIComponent(order.order_number)}?payment=paid`,
@@ -65,12 +65,12 @@ async function handleSslCallback(request: Request) {
     }
   }
 
-  Repository.recordGatewayVerification({
+  (await Repository.recordGatewayVerification({
     orderId: order.id,
     provider: "SSLCOMMERZ",
     status: "FAILED",
     failureReason: `SSLCommerz status: ${statusParam || "failed"}`,
-  });
+  }));
 
   return NextResponse.redirect(
     new URL(

@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert, Label } from "@/components/ui/primitives";
 import { Badge } from "@/components/ui/badge";
 import type { Category, ProductWithDetails } from "@/types/domain";
+import { OCCASIONS, OCCASION_KEYS, SEASONS, SEASON_KEYS } from "@/lib/seasons";
 
 export function ProductManagerClient({
   products,
@@ -146,6 +147,8 @@ export function ProductManagerClient({
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean),
+      seasons: fd.getAll("seasons").map(String),
+      occasions: fd.getAll("occasions").map(String),
       is_featured: fd.get("is_featured") === "on",
       is_bestseller: fd.get("is_bestseller") === "on",
       is_active: fd.get("is_active") === "on",
@@ -409,6 +412,45 @@ export function ProductManagerClient({
             </div>
           </div>
 
+          {/* Bengali seasons & occasions — drive the season-first ordering on the storefront */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[#E9DFD0]">
+            <fieldset>
+              <legend className="text-sm font-bold text-[#29251F] mb-1">
+                কোন ঋতুর পিঠা? <span className="font-normal text-xs text-[#777064]">(কোনোটি না বাছলে “সারা বছর”)</span>
+              </legend>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                {SEASON_KEYS.map((k) => (
+                  <label key={k} className="inline-flex items-center gap-1.5 rounded-md border border-[#E9DFD0] px-2.5 py-2 hover:bg-[#FFF8ED]">
+                    <input
+                      type="checkbox"
+                      name="seasons"
+                      value={k}
+                      defaultChecked={editing?.seasons?.includes(k) ?? false}
+                    />
+                    <span className="font-semibold">{SEASONS[k].name_bn}</span>
+                    <span className="text-[#777064] hidden sm:inline">({SEASONS[k].months_bn})</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="text-sm font-bold text-[#29251F] mb-1">কোন উৎসব / অনুষ্ঠানের জন্য?</legend>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                {OCCASION_KEYS.map((k) => (
+                  <label key={k} className="inline-flex items-center gap-1.5 rounded-md border border-[#E9DFD0] px-2.5 py-2 hover:bg-[#FFF8ED]">
+                    <input
+                      type="checkbox"
+                      name="occasions"
+                      value={k}
+                      defaultChecked={editing?.occasions?.includes(k) ?? false}
+                    />
+                    <span className="font-semibold">{OCCASIONS[k].name_bn}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+
           {/* Seasonal Availability & Pre-order */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 pt-2 border-t border-[#E9DFD0]">
             <div>
@@ -602,7 +644,20 @@ export function ProductManagerClient({
                     </div>
                   </div>
                 </td>
-                <td className="p-4">{p.category.name_bn}</td>
+                <td className="p-4">
+                  <span className="block">{p.category.name_bn}</span>
+                  <span className="flex flex-wrap gap-1 mt-1">
+                    {(p.seasons ?? []).length === 0 ? (
+                      <span className="text-[10px] text-[#777064]">সারা বছর</span>
+                    ) : (
+                      (p.seasons ?? []).map((k) => (
+                        <span key={k} className="text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-[#EAF5EF] text-[#1F6E4A]">
+                          {SEASONS[k as keyof typeof SEASONS]?.name_bn ?? k}
+                        </span>
+                      ))
+                    )}
+                  </span>
+                </td>
                 <td className="p-4 font-bold text-[#245C45]">
                   {formatBDT(p.effective_price)}
                 </td>

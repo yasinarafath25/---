@@ -19,7 +19,7 @@ export default async function AdminCustomerDetailPage({
   if (!perm.allowed) return <AdminAccessDenied role={perm.adminRole} />;
 
   const { id } = await params;
-  const data = Repository.getCustomerDetail(id);
+  const data = (await Repository.getCustomerDetail(id));
   if (!data) notFound();
   const { profile, orders, addresses, reviews, total_spent, is_staff } = data;
   const validOrders = orders.filter((o) => o.order_status !== "CANCELLED");

@@ -1,4 +1,12 @@
 import type { Metadata } from "next";
+import {
+  OCCASIONS,
+  OCCASION_KEYS,
+  SEASONS,
+  SEASON_KEYS,
+  isOccasionKey,
+  isSeasonKey,
+} from "@/lib/seasons";
 import Link from "next/link";
 import { RotateCcw } from "lucide-react";
 import { Repository } from "@/lib/repositories/store";
@@ -20,6 +28,8 @@ export default async function ShopPage({
     q?: string;
     category?: string;
     collection?: string;
+    season?: string;
+    occasion?: string;
     minPrice?: string;
     maxPrice?: string;
     availability?: string;
@@ -28,8 +38,10 @@ export default async function ShopPage({
   }>;
 }) {
   const sp = await searchParams;
-  const categories = Repository.getCategories();
-  const collections = Repository.getSeasonalCollections();
+  const seasonFilter = isSeasonKey(sp.season) ? sp.season : undefined;
+  const occasionFilter = isOccasionKey(sp.occasion) ? sp.occasion : undefined;
+  const categories = (await Repository.getCategories());
+  const collections = (await Repository.getSeasonalCollections());
 
   const currentAvailability = (
     ["all", "in_stock", "preorder", "seasonal"].includes(sp.availability || "")
@@ -45,23 +57,27 @@ export default async function ShopPage({
 
   const currentPage = Math.max(1, Number(sp.page || "1") || 1);
 
-  const result = Repository.queryProducts({
+  const result = (await Repository.queryProducts({
     search: sp.q,
     categorySlug: sp.category || undefined,
     collectionSlug: sp.collection || undefined,
+    season: seasonFilter,
+    occasion: occasionFilter,
     minPrice: sp.minPrice ? Number(sp.minPrice) : undefined,
     maxPrice: sp.maxPrice ? Number(sp.maxPrice) : undefined,
     availability: currentAvailability,
     sort: currentSort,
     page: currentPage,
     pageSize: 6,
-  });
+  }));
 
   const buildPageHref = (nextPage: number) => {
     const params = new URLSearchParams();
     if (sp.q) params.set("q", sp.q);
     if (sp.category) params.set("category", sp.category);
     if (sp.collection) params.set("collection", sp.collection);
+    if (seasonFilter) params.set("season", seasonFilter);
+    if (occasionFilter) params.set("occasion", occasionFilter);
     if (sp.minPrice) params.set("minPrice", sp.minPrice);
     if (sp.maxPrice) params.set("maxPrice", sp.maxPrice);
     if (currentAvailability !== "all")
@@ -97,6 +113,8 @@ export default async function ShopPage({
               sp.q ||
                 sp.category ||
                 sp.collection ||
+                seasonFilter ||
+                occasionFilter ||
                 sp.minPrice ||
                 sp.maxPrice ||
                 currentAvailability !== "all"
@@ -162,6 +180,46 @@ export default async function ShopPage({
                   {collections.map((c) => (
                     <option key={c.id} value={c.slug}>
                       {c.title_bn}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Bengali season (ঋতু) Filter */}
+              <div>
+                <label htmlFor="shop-season" className="block text-xs font-bold text-[#29251F] mb-1.5">
+                  ঋতু
+                </label>
+                <select
+                  id="shop-season"
+                  name="season"
+                  defaultValue={seasonFilter || ""}
+                  className="w-full h-10 rounded-xl border border-[#E9DFD0] bg-white px-3 text-sm"
+                >
+                  <option value="">সব ঋতু</option>
+                  {SEASON_KEYS.map((k) => (
+                    <option key={k} value={k}>
+                      {SEASONS[k].name_bn} ({SEASONS[k].months_bn})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Occasion Filter */}
+              <div>
+                <label htmlFor="shop-occasion" className="block text-xs font-bold text-[#29251F] mb-1.5">
+                  উৎসব ও অনুষ্ঠান
+                </label>
+                <select
+                  id="shop-occasion"
+                  name="occasion"
+                  defaultValue={occasionFilter || ""}
+                  className="w-full h-10 rounded-xl border border-[#E9DFD0] bg-white px-3 text-sm"
+                >
+                  <option value="">সব অনুষ্ঠান</option>
+                  {OCCASION_KEYS.map((k) => (
+                    <option key={k} value={k}>
+                      {OCCASIONS[k].name_bn}
                     </option>
                   ))}
                 </select>
