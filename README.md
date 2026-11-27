@@ -60,7 +60,9 @@ npm run dev                         # http://localhost:3000  ·  admin (own link
 
 This folder is linked to Neon project `twilight-pine-18585900`, branch `production` (`neon.ts`, git-ignored `.neon`).
 `neon env pull` (or `neon deploy`) writes `DATABASE_URL` + `DATABASE_URL_UNPOOLED` into `.env.local`;
-then `npm run db:migrate && npm run db:seed`. Use `npm run db:start` + the local URL from `.env.example` to work offline.
+then `npm run db:migrate && npm run db:seed`.
+The Lipighor Bangla font is git-ignored (licence), so it lives in the database: run `npm run fonts:upload` once
+from a computer that has `src/app/fonts/*.ttf`; `render:build` fetches it before `next build`. Use `npm run db:start` + the local URL from `.env.example` to work offline.
 
 1. **Database:** neon.tech → new project (region Singapore) → copy the connection string (`postgresql://…neon.tech/neondb?sslmode=require`).
 2. **Render:** render.com → **New → Blueprint** → pick this GitHub repo (uses [`render.yaml`](render.yaml)), or **New → Web Service** with:

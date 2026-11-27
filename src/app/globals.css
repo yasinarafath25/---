@@ -55,8 +55,8 @@
   --color-husk: #777064;
   --color-sand: #e9dfd0;
 
-  --font-sans: var(--font-shohid), "Inter", "Hind Siliguri", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-en: "Inter", var(--font-shohid), "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-shohid), var(--font-inter), var(--font-hind-siliguri), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-en: var(--font-inter), var(--font-shohid), var(--font-hind-siliguri), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {

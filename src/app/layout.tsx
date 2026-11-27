@@ -1,20 +1,26 @@
 import type { Metadata } from "next";
-import { Hind_Siliguri, Inter } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { CartProvider } from "@/context/cart-context";
 import { Repository } from "@/lib/repositories/store";
 
-const hindSiliguri = Hind_Siliguri({
-  subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
+// Inter and Hind Siliguri (SIL OFL) are self-hosted from src/app/fonts so the
+// build never depends on reaching Google Fonts.
+const hindSiliguri = localFont({
+  src: [
+    { path: "./fonts/HindSiliguri-bengali-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/HindSiliguri-bengali-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/HindSiliguri-bengali-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/HindSiliguri-bengali-700.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-hind-siliguri",
   display: "swap",
+  preload: false,
 });
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const inter = localFont({
+  src: "./fonts/Inter-latin-var.woff2",
+  weight: "400 700",
   variable: "--font-inter",
   display: "swap",
 });
