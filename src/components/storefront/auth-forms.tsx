@@ -26,7 +26,7 @@ export function CustomerLoginForm() {
             setError(res.message);
             return;
           }
-          router.push(res.isAdmin ? "/admin" : "/account");
+          router.push("/account");
           router.refresh();
         });
       }}

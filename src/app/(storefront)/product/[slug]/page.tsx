@@ -204,6 +204,12 @@ export default async function ProductDetailPage({
             {product.description_bn}
           </p>
 
+          {product.story_bn?.trim() && (
+            <a href="#story" className="inline-block text-sm font-semibold text-[#B65F3D] underline-offset-4 hover:underline">
+              এই পিঠার গল্প পড়ুন ↓
+            </a>
+          )}
+
           <ProductPurchasePanel product={product} />
 
           {/* Clean Artisanal Food Metadata Dossier */}
@@ -255,6 +261,29 @@ export default async function ProductDetailPage({
           </div>
         </div>
       </div>
+
+      {/* The story behind this pitha — written by the admin */}
+      {product.story_bn?.trim() && (
+        <section
+          id="story"
+          className="relative overflow-hidden rounded-lg border border-[#E9DFD0] bg-[#FFF8ED] p-6 sm:p-10"
+        >
+          <p className="text-xs font-bold tracking-widest text-[#B65F3D]">পিঠার গল্প</p>
+          <h2 className="mt-1 text-2xl sm:text-3xl font-bold text-[#245C45]">
+            {product.name_bn}-এর পেছনের গল্প
+          </h2>
+          <div className="mt-5 max-w-3xl space-y-4 text-base leading-loose text-[#3B352C]">
+            {product.story_bn
+              .trim()
+              .split(/\n\s*\n/)
+              .map((para, i) => (
+                <p key={i} className="whitespace-pre-line">
+                  {para.trim()}
+                </p>
+              ))}
+          </div>
+        </section>
+      )}
 
       {/* Verified Customer Reviews */}
       <section className="rounded-lg border border-[#E9DFD0] bg-white p-6 sm:p-8 space-y-5">

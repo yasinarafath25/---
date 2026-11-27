@@ -18,7 +18,6 @@ export default async function StorefrontLayout({
       <StorefrontHeader
         settings={settings}
         isLoggedIn={Boolean(session)}
-        isAdmin={Boolean(session?.adminRole)}
       />
       <main className="flex-1">{children}</main>
       <StorefrontFooter settings={settings} />

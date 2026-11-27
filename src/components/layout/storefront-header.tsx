@@ -34,11 +34,9 @@ const NAV_LINKS = [
 export function StorefrontHeader({
   settings,
   isLoggedIn,
-  isAdmin,
 }: {
   settings: SiteSettings;
   isLoggedIn: boolean;
-  isAdmin: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -128,7 +126,7 @@ export function StorefrontHeader({
             })}
           </nav>
 
-          {/* Right Functional Actions: Search, Admin (if staff), Account, Cart */}
+          {/* Right Functional Actions: Search, Account, Cart (admin lives only at /admin) */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
@@ -138,15 +136,6 @@ export function StorefrontHeader({
             >
               <Search className="h-4.5 w-4.5" />
             </button>
-
-            {isAdmin && (
-              <Link
-                href="/admin"
-                className="hidden sm:inline-flex items-center h-11 px-3.5 rounded-md border border-[#B65F3D] bg-white text-xs font-bold text-[#B65F3D] hover:bg-[#B65F3D] hover:text-white transition-colors"
-              >
-                অ্যাডমিন
-              </Link>
-            )}
 
             <Link
               href={isLoggedIn ? "/account" : "/account/login"}
@@ -258,15 +247,6 @@ export function StorefrontHeader({
                 >
                   অর্ডার ট্র্যাক করুন
                 </Link>
-                {isAdmin && (
-                  <Link
-                    href="/admin"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="px-2 py-3 text-base font-bold text-[#245C45]"
-                  >
-                    অ্যাডমিন ড্যাশবোর্ড
-                  </Link>
-                )}
               </nav>
             </div>
 

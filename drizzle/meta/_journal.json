@@ -15,6 +15,13 @@
       "when": 1795789728158,
       "tag": "0001_product_seasons",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795801966763,
+      "tag": "0002_product_story",
+      "breakpoints": true
     }
   ]
 }

@@ -18,7 +18,7 @@ npm run db:start                    # terminal 1 — Postgres on port 54330 (dat
 npm run db:migrate                  # terminal 2
 npm run db:seed                     # categories, products, collections, zones, coupons, banners, settings
 npm run admin:create                # first Super Admin (asks for email + hidden password)
-npm run dev                         # http://localhost:3000  ·  admin: http://localhost:3000/admin
+npm run dev                         # http://localhost:3000  ·  admin (own link, not shown on the site): http://localhost:3000/admin/login
 ```
 
 > **Bangla font:** the site uses *Li Shohid Abu Sayed* (Unicode) by [Lipighor](https://lipighor.com). Its license does not allow the `.ttf` files to be redistributed, so they are not in this repository. Download the font from lipighor.com and copy `Li Shohid Abu Sayed Unicode.ttf` → `src/app/fonts/ShohidAbuSayed-Regular.ttf` and `Li Shohid Abu Sayed Unicode Italic.ttf` → `src/app/fonts/ShohidAbuSayed-Italic.ttf` before `npm run dev` / `npm run build`. Web-font use also requires written permission from admin@lipighor.com.

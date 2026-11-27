@@ -246,7 +246,7 @@ export function createInitialSeedState(): DatabaseState {
   ];
 
   const rawProducts: Array<{
-    product: Omit<Product, "seasons" | "occasions">;
+    product: Omit<Product, "seasons" | "occasions" | "story_bn">;
     variants: ProductVariant[];
     image: string;
     stock: number;
@@ -1220,6 +1220,7 @@ export function createInitialSeedState(): DatabaseState {
   rawProducts.forEach((entry, idx) => {
     products.push({
       ...entry.product,
+      story_bn: "", // written by the admin (Admin → Products → পিঠার গল্প)
       seasons: SEED_SEASONS[entry.product.id] ?? extraTags.get(entry.product.id)?.seasons ?? [],
       occasions:
         SEED_OCCASIONS[entry.product.id] ?? extraTags.get(entry.product.id)?.occasions ?? [],
@@ -1520,7 +1521,7 @@ export function createInitialSeedState(): DatabaseState {
     whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "8801700000000",
     email: "hello@ghoroapithaghor.bd",
     address_bn:
-      "হোম কিচেন অপারেশন — ঢাকা, বাংলাদেশ (অ্যাডমিন প্যানেল থেকে আসল ঠিকানা নির্ধারণযোগ্য)",
+      "হোম কিচেন — ঢাকা, বাংলাদেশ",
     business_hours_bn: "প্রতিদিন সকাল ৮:৩০ মিনিট – রাত ৯:৩০ মিনিট",
     facebook_url: "https://facebook.com",
     instagram_url: "https://instagram.com",

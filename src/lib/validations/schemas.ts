@@ -131,6 +131,7 @@ export const adminProductInputSchema = z.object({
   short_description_bn: z.string().trim().min(4),
   description_bn: z.string().trim().min(10),
   description_en: z.string().optional().default(""),
+  story_bn: z.string().trim().max(5000).optional().default(""),
   base_price: z.coerce.number().min(1),
   discount_price: z.coerce.number().nullable().optional(),
   unit_label: z.string().trim().min(1),

@@ -140,6 +140,8 @@ Integrity rules (non-negotiable): no fake reviews, ratings, certifications or sh
 
 ### 5.15 Products & inventory — P0
 - Product CRUD with variants, image upload, availability mode (year-round / seasonal / pre-order only / unavailable), stock, low-stock threshold, daily batch limit; search, category and low-stock/inactive filters.
+- "পিঠার গল্প" (story_bn): the admin writes the story behind each pitha; it appears as its own section on the product page (hidden when empty).
+- Admin is reached only by its own link (`/admin`, sign-in at `/admin/login`); the storefront never shows an admin button, even to signed-in staff.
 - Uploaded images stored in PostgreSQL (`media` table) so they survive redeploys.
 
 ### 5.16 Customers — P0

@@ -118,6 +118,7 @@ export function ProductManagerClient({
       name_en: String(fd.get("name_en") ?? ""),
       short_description_bn: String(fd.get("short_description_bn") ?? ""),
       description_bn: String(fd.get("description_bn") ?? ""),
+      story_bn: String(fd.get("story_bn") ?? ""),
       base_price: Number(fd.get("base_price") ?? 0),
       discount_price: fd.get("discount_price")
         ? Number(fd.get("discount_price"))
@@ -365,6 +366,18 @@ export function ProductManagerClient({
               defaultValue={editing?.description_bn || ""}
               required
             />
+          </div>
+
+          <div>
+            <Label>পিঠার গল্প (ঐচ্ছিক)</Label>
+            <Textarea
+              name="story_bn"
+              rows={6}
+              maxLength={5000}
+              defaultValue={editing?.story_bn || ""}
+              placeholder="এই পিঠার পেছনের গল্প — কোন অঞ্চলের, কোন উৎসবে বানানো হয়, নানি-দাদির হাতের কোন স্মৃতি… ফাঁকা রাখলে পণ্যের পাতায় গল্পের অংশ দেখাবে না।"
+            />
+            <p className="mt-1 text-xs text-[#777064]">নতুন অনুচ্ছেদের জন্য একটি ফাঁকা লাইন রাখুন।</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

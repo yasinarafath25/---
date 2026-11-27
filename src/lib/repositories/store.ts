@@ -652,6 +652,7 @@ const RepositoryImpl = {
       short_description_bn: string;
       description_bn: string;
       description_en?: string;
+      story_bn?: string;
       base_price: number;
       discount_price?: number | null;
       unit_label: string;
@@ -701,6 +702,7 @@ const RepositoryImpl = {
       short_description_bn: input.short_description_bn,
       description_bn: input.description_bn,
       description_en: input.description_en ?? "",
+      story_bn: input.story_bn ?? "",
       base_price: input.base_price,
       discount_price:
         input.discount_price && input.discount_price > 0

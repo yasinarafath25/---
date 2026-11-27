@@ -86,6 +86,8 @@ export interface Product {
   short_description_bn: string;
   description_bn: string;
   description_en: string;
+  /** "পিঠার গল্প" — the story behind this pitha, written by the admin. */
+  story_bn: string;
   base_price: number;
   discount_price: number | null;
   unit_label: string;

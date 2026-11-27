@@ -1,0 +1,1 @@
+ALTER TABLE "products" ADD COLUMN "story_bn" text DEFAULT '' NOT NULL;

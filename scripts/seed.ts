@@ -8,10 +8,19 @@
  * SEED_ADMIN_PASSWORD are set (otherwise use `npm run admin:create`).
  */
 import { drizzle } from "drizzle-orm/node-postgres";
-import { and, eq, like, ne, or } from "drizzle-orm";
+import { and, eq, like, ne, or, sql } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "../src/lib/db/schema";
 import { insertMissing } from "../src/lib/db/state-sync";
+
+const OLD_ADDRESS = "হোম কিচেন অপারেশন — ঢাকা, বাংলাদেশ (অ্যাডমিন প্যানেল থেকে আসল ঠিকানা নির্ধারণযোগ্য)";
+
+async function fixOldSeedAddress(db: ReturnType<typeof drizzle<typeof schema>>) {
+  await db.execute(
+    sql`update site_settings set data = jsonb_set(data, '{address_bn}', to_jsonb(${"হোম কিচেন — ঢাকা, বাংলাদেশ"}::text))
+        where id = 'general' and data->>'address_bn' = ${OLD_ADDRESS}`
+  );
+}
 
 async function main() {
   const url = process.env.DATABASE_URL;
@@ -80,6 +89,10 @@ async function main() {
       upgraded += res.length;
     }
     if (upgraded) console.log(`✓ ${upgraded} placeholder images updated to real pitha photos`);
+
+    // Old seed address told customers to "set it from the admin panel" — replace
+    // it only if the admin never changed it.
+    await fixOldSeedAddress(db);
 
     const added = Object.entries(counts).filter(([, n]) => n > 0);
     if (added.length === 0) {

@@ -110,6 +110,8 @@ export const products = pgTable(
     short_description_bn: text("short_description_bn").notNull().default(""),
     description_bn: text("description_bn").notNull().default(""),
     description_en: text("description_en").notNull().default(""),
+    /** The story behind this pitha — written by the admin, shown on the product page. */
+    story_bn: text("story_bn").notNull().default(""),
     base_price: doublePrecision("base_price").notNull(),
     discount_price: doublePrecision("discount_price"),
     unit_label: text("unit_label").notNull().default(""),

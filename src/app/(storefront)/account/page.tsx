@@ -39,13 +39,6 @@ export default async function CustomerAccountPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          {session.adminRole && (
-            <Link href="/admin">
-              <Button variant="secondary" size="sm">
-                অ্যাডমিন প্যানেল
-              </Button>
-            </Link>
-          )}
           <form action={logoutAction}>
             <Button type="submit" variant="outline" size="sm">
               <LogOut className="h-4 w-4" />
