@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" fill="none">
+  <rect width="640" height="480" fill="#FFF5E4"/>
+  <circle cx="320" cy="230" r="185" fill="#F2E2C6"/>
+  <!-- Woven Bamboo Kula -->
+  <ellipse cx="320" cy="290" rx="220" ry="95" fill="#C9964C" stroke="#8F6224" stroke-width="5"/>
+  <ellipse cx="320" cy="285" rx="198" ry="82" fill="#DFB474" stroke="#A67633" stroke-width="2" stroke-dasharray="8 6"/>
+  <!-- Banana Leaf -->
+  <ellipse cx="320" cy="285" rx="165" ry="64" fill="#2D6E46"/>
+  <!-- Three Steamed Bhapa Pithas -->
+  <g transform="translate(175, 205)">
+    <ellipse cx="75" cy="78" rx="68" ry="26" fill="#E5D5B7"/>
+    <path d="M10 72 C10 24, 140 24, 140 72 C140 92, 10 92, 10 72 Z" fill="#FFFDF9" stroke="#E2D2B5" stroke-width="2"/>
+    <ellipse cx="75" cy="52" rx="44" ry="15" fill="#C56E2D"/>
+  </g>
+  <g transform="translate(305, 210)">
+    <ellipse cx="75" cy="78" rx="68" ry="26" fill="#E5D5B7"/>
+    <path d="M10 72 C10 24, 140 24, 140 72 C140 92, 10 92, 10 72 Z" fill="#FFFDF9" stroke="#E2D2B5" stroke-width="2"/>
+    <ellipse cx="75" cy="52" rx="44" ry="15" fill="#C56E2D"/>
+  </g>
+  <g transform="translate(240, 155)">
+    <ellipse cx="75" cy="78" rx="68" ry="26" fill="#DECBA8"/>
+    <path d="M10 72 C10 24, 140 24, 140 72 C140 92, 10 92, 10 72 Z" fill="#FFFFFF" stroke="#E2D2B5" stroke-width="2"/>
+    <ellipse cx="75" cy="50" rx="46" ry="16" fill="#B65F3D"/>
+    <circle cx="65" cy="48" r="3" fill="#FFF8ED"/>
+    <circle cx="82" cy="52" r="3" fill="#FFF8ED"/>
+    <circle cx="76" cy="44" r="2.5" fill="#FFF8ED"/>
+  </g>
+  <rect x="170" y="426" width="300" height="30" rx="15" fill="#245C45" opacity="0.9"/>
+  <text x="320" y="446" text-anchor="middle" fill="#FFF8ED" font-family="sans-serif" font-size="13">প্রতীকী ছবি • আসল প্রোডাক্ট ছবি প্রতিস্থাপনযোগ্য</text>
+</svg>

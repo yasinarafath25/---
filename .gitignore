@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js build output
+.next/
+.next-dev/
+out/
+build/
+
+# Local runtime store, ephemeral dev signing secret & uploads
+data/local-store.json
+data/.dev-secret
+public/uploads/
+
+# Environment secrets
+.env
+.env*.local
+
+# Logs & OS
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+next-env.d.ts
+
+# Lipighor font files: license forbids redistributing/uploading the TTFs.
+# Copy them into src/app/fonts/ locally (see README).
+src/app/fonts/*.ttf

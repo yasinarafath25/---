@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" rx="24" fill="#F5ECDC"/>
+  <!-- Warm Village Courtyard Wall & Window -->
+  <rect x="40" y="40" width="720" height="520" rx="18" fill="#EAD9BE" stroke="#D6A64F" stroke-width="2"/>
+  <rect x="90" y="85" width="180" height="190" rx="12" fill="#245C45"/>
+  <line x1="180" y1="85" x2="180" y2="275" stroke="#D6A64F" stroke-width="4"/>
+  <line x1="90" y1="180" x2="270" y2="180" stroke="#D6A64F" stroke-width="4"/>
+  <circle cx="225" cy="135" r="24" fill="#D6A64F" opacity="0.8"/>
+
+  <!-- Traditional Clay Stove (Matir Chula) -->
+  <ellipse cx="470" cy="470" rx="195" ry="44" fill="#8C4A2D" opacity="0.25"/>
+  <path d="M310 370 L630 370 L660 475 L280 475 Z" fill="#B65F3D" stroke="#853E22" stroke-width="3"/>
+  <ellipse cx="470" cy="370" rx="160" ry="26" fill="#8F4426"/>
+  <!-- Fire Glow inside Chula -->
+  <path d="M425 475 C425 415, 515 415, 515 475 Z" fill="#3B1A0E"/>
+  <path d="M445 472 C450 432, 470 425, 470 408 C478 428, 495 436, 495 472 Z" fill="#E8922F"/>
+  <path d="M458 472 C462 448, 470 442, 470 430 C475 444, 482 450, 482 472 Z" fill="#FFD369"/>
+
+  <!-- Earthen Steaming Pot (Bhapa Hari) -->
+  <path d="M370 265 C345 315, 365 372, 470 375 C575 372, 595 315, 570 265 Z" fill="#A44D2B" stroke="#733219" stroke-width="3"/>
+  <ellipse cx="470" cy="265" rx="100" ry="20" fill="#7D371B"/>
+  <!-- Muslin Cloth & Steaming Pitha on Top -->
+  <ellipse cx="470" cy="258" rx="76" ry="18" fill="#FFFDF9"/>
+  <ellipse cx="470" cy="250" rx="48" ry="16" fill="#E3AB4C"/>
+
+  <!-- Steam -->
+  <g stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.75">
+    <path d="M435 225 C420 190, 450 160, 435 125"/>
+    <path d="M470 215 C455 180, 485 150, 470 110"/>
+    <path d="M505 225 C490 190, 520 160, 505 125"/>
+  </g>
+
+  <!-- Brass Kula & Utensils -->
+  <ellipse cx="195" cy="465" rx="88" ry="32" fill="#D6A64F" stroke="#9B6F23" stroke-width="3"/>
+  <circle cx="175" cy="458" r="18" fill="#FFF8ED"/>
+  <circle cx="212" cy="462" r="18" fill="#FFF8ED"/>
+</svg>
