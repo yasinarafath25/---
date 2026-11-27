@@ -21,6 +21,8 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.0.1",
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",

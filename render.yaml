@@ -8,7 +8,7 @@ services:
     name: ghoroa-pithaghor
     runtime: node
     plan: free
-    region: singapore
+    region: virginia # next to the Neon database (aws-us-east-2)
     branch: main
     # --include=dev: build tools (Tailwind, drizzle-kit, tsx) are devDependencies.
     # render:build = drizzle-kit migrate → repeat-safe seed → next build
@@ -19,7 +19,9 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      - key: DATABASE_URL # Neon connection string (…?sslmode=require)
+      - key: DATABASE_URL # Neon *pooled* string (host has -pooler) — app traffic
+        sync: false
+      - key: DATABASE_URL_UNPOOLED # Neon direct string — migrations + seed at build
         sync: false
       - key: NEXT_PUBLIC_SITE_URL # e.g. https://pitha.example.com
         sync: false

@@ -33,3 +33,4 @@ src/app/fonts/*.ttf
 
 # Local PostgreSQL data (npm run db:start)
 .data/
+.neon

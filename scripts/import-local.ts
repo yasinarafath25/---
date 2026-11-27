@@ -30,7 +30,7 @@ async function main() {
     (state as unknown as Record<string, unknown[]>)[key] ??= [];
   }
 
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const pool = new Pool({ connectionString: (process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL) });
   const db = drizzle({ client: pool, schema });
   try {
     const counts = await db.transaction((tx) => insertMissing(tx, state));

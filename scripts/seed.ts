@@ -23,7 +23,7 @@ async function fixOldSeedAddress(db: ReturnType<typeof drizzle<typeof schema>>) 
 }
 
 async function main() {
-  const url = process.env.DATABASE_URL;
+  const url = (process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL);
   if (!url) {
     console.error("✗ DATABASE_URL is not set (copy .env.example to .env.local).");
     process.exit(1);

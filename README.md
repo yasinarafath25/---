@@ -58,6 +58,10 @@ npm run dev                         # http://localhost:3000  ·  admin (own link
 
 ## 4. Production deployment (Render + Neon — same as the footwear site)
 
+This folder is linked to Neon project `twilight-pine-18585900`, branch `production` (`neon.ts`, git-ignored `.neon`).
+`neon env pull` (or `neon deploy`) writes `DATABASE_URL` + `DATABASE_URL_UNPOOLED` into `.env.local`;
+then `npm run db:migrate && npm run db:seed`. Use `npm run db:start` + the local URL from `.env.example` to work offline.
+
 1. **Database:** neon.tech → new project (region Singapore) → copy the connection string (`postgresql://…neon.tech/neondb?sslmode=require`).
 2. **Render:** render.com → **New → Blueprint** → pick this GitHub repo (uses [`render.yaml`](render.yaml)), or **New → Web Service** with:
    Build `npm ci --include=dev && npm run render:build` · Start `npm start` · Health check `/api/health` · Region Singapore.
@@ -65,7 +69,8 @@ npm run dev                         # http://localhost:3000  ·  admin (own link
 
 | Variable | Required | Notes |
 |---|---|---|
-| `DATABASE_URL` | **yes** | Neon connection string |
+| `DATABASE_URL` | **yes** | Neon **pooled** connection string (`-pooler` host) |
+| `DATABASE_URL_UNPOOLED` | **yes** | Neon direct string — used by migrations and seed |
 | `NEXT_PUBLIC_SITE_URL` | **yes** | `https://your-domain` (sitemap, Open Graph, payment callbacks) |
 | `AUTH_SESSION_SECRET` | **yes** | 32+ random characters (Render "Generate") |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | first deploy | creates the first Super Admin (password 10+ characters) |
