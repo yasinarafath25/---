@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
+import { DEMO_BLOCK_MESSAGE, isDemoEmail } from "@/lib/demo";
 import { roleHasPermission } from "@/lib/services/ecommerce-engine";
 import { verifySameOriginRequest } from "@/lib/security/origin";
 import { getDb } from "@/lib/db/client";
@@ -46,6 +47,9 @@ export async function POST(request: Request) {
   }
 
   const session = await getSessionUser();
+  if (session && isDemoEmail(session.profile.email)) {
+    return NextResponse.json({ ok: false, message: DEMO_BLOCK_MESSAGE }, { status: 403 });
+  }
   if (
     !session ||
     !session.adminRole ||

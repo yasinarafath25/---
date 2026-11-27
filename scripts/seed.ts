@@ -7,6 +7,7 @@
  * The first Super Admin is created only when SEED_ADMIN_EMAIL and
  * SEED_ADMIN_PASSWORD are set (otherwise use `npm run admin:create`).
  */
+import crypto from "node:crypto";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, like, ne, or, sql } from "drizzle-orm";
 import { Pool } from "pg";
@@ -20,6 +21,67 @@ async function fixOldSeedAddress(db: ReturnType<typeof drizzle<typeof schema>>) 
     sql`update site_settings set data = jsonb_set(data, '{address_bn}', to_jsonb(${"হোম কিচেন — ঢাকা, বাংলাদেশ"}::text))
         where id = 'general' and data->>'address_bn' = ${OLD_ADDRESS}`
   );
+}
+
+/**
+ * Public read-only demo admin (NEXT_PUBLIC_DEMO_ADMIN_EMAIL / _PASSWORD).
+ * Every page is visible (Super Admin role) but the app refuses all writes for
+ * this email (src/lib/demo.ts). The password is reset on every deploy.
+ */
+async function ensureDemoAdmin(db: ReturnType<typeof drizzle<typeof schema>>) {
+  const demoEmail = process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL?.trim().toLowerCase();
+  const demoPassword = process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD ?? "";
+  if (!demoEmail) {
+    // Demo turned off: a leftover demo account must not stay a working admin,
+    // because without the env var nothing blocks its writes any more.
+    const off = await db
+      .update(schema.admin_users)
+      .set({ is_active: false, updated_at: new Date() })
+      .where(
+        and(
+          eq(schema.admin_users.is_active, true),
+          sql`${schema.admin_users.user_id} in (select id from profiles where phone = 'demo-admin')`
+        )
+      )
+      .returning({ id: schema.admin_users.user_id });
+    if (off.length) console.log("✓ Demo admin disabled (NEXT_PUBLIC_DEMO_ADMIN_EMAIL is not set).");
+    return;
+  }
+  if (demoPassword.length < 10) {
+    console.warn("! Demo admin skipped: NEXT_PUBLIC_DEMO_ADMIN_PASSWORD must be 10+ characters.");
+    return;
+  }
+  const { hashPasswordSync } = await import("../src/lib/seed-data");
+  const hash = hashPasswordSync(demoPassword);
+  const now = new Date();
+  const [existing] = await db
+    .select({ id: schema.profiles.id })
+    .from(schema.profiles)
+    .where(sql`lower(${schema.profiles.email}) = ${demoEmail}`)
+    .limit(1);
+  const userId = existing?.id ?? crypto.randomUUID();
+  if (existing) {
+    await db
+      .update(schema.profiles)
+      .set({ password_hash: hash, is_active: true, full_name: "ডেমো অ্যাডমিন", updated_at: now })
+      .where(eq(schema.profiles.id, userId));
+  } else {
+    await db.insert(schema.profiles).values({
+      id: userId,
+      full_name: "ডেমো অ্যাডমিন",
+      phone: "demo-admin",
+      email: demoEmail,
+      password_hash: hash,
+    });
+  }
+  await db
+    .insert(schema.admin_users)
+    .values({ user_id: userId, role: "SUPER_ADMIN", is_active: true })
+    .onConflictDoUpdate({
+      target: schema.admin_users.user_id,
+      set: { role: "SUPER_ADMIN", is_active: true, updated_at: now },
+    });
+  console.log(`✓ Demo admin ${demoEmail} is ready (read-only).`);
 }
 
 async function main() {
@@ -102,6 +164,7 @@ async function main() {
       for (const [table, n] of added) console.log(`   ${table}: ${n}`);
     }
     if (withAdmin) console.log(`✓ Super Admin ${email} is present.`);
+    await ensureDemoAdmin(db);
   } finally {
     await pool.end();
   }

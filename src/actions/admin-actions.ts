@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import {
   createUserSessionCookie,
   requireAdminSession,
+  demoBlocked,
 } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { Repository } from "@/lib/repositories/store";
@@ -52,6 +53,8 @@ export async function adminLoginAction(formData: FormData) {
 }
 
 export async function upsertProductAction(raw: Record<string, unknown>) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const admin = await requireAdminSession("catalog:write");
   const parsed = adminProductInputSchema.safeParse(raw);
   if (!parsed.success) {
@@ -80,6 +83,8 @@ export async function upsertProductAction(raw: Record<string, unknown>) {
 }
 
 export async function deleteProductAction(productId: string) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const admin = await requireAdminSession("catalog:write");
   (await Repository.deleteProduct(productId, {
     userId: admin.profile.id,
@@ -92,6 +97,8 @@ export async function deleteProductAction(productId: string) {
 }
 
 export async function upsertCategoryAction(formData: FormData) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const admin = await requireAdminSession("catalog:write");
   const id = String(formData.get("id") ?? "").trim() || undefined;
   const name_bn = String(formData.get("name_bn") ?? "").trim();
@@ -130,6 +137,8 @@ export async function updateOrderStatusAction(params: {
   paymentStatus?: PaymentStatus;
   note?: string;
 }) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const admin = await requireAdminSession("orders:write");
   try {
     (await Repository.updateOrderStatus({
@@ -150,6 +159,8 @@ export async function updateOrderStatusAction(params: {
 }
 
 export async function upsertSeasonalCollectionAction(formData: FormData) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const admin = await requireAdminSession("content:write");
   const id = String(formData.get("id") ?? "").trim() || undefined;
   const title_bn = String(formData.get("title_bn") ?? "").trim();
@@ -205,6 +216,8 @@ export async function toggleSeasonalCollectionAction(
   collectionId: string,
   nextActive: boolean
 ) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const admin = await requireAdminSession("content:write");
   const existing = (await Repository.getSeasonalCollections(true)).find(
     (c) => c.id === collectionId
@@ -227,6 +240,8 @@ export async function toggleSeasonalCollectionAction(
 }
 
 export async function upsertCouponAction(formData: FormData) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const admin = await requireAdminSession("catalog:write");
   const id = String(formData.get("id") ?? "").trim() || undefined;
   const code = String(formData.get("code") ?? "").trim().toUpperCase();
@@ -274,6 +289,8 @@ export async function upsertCouponAction(formData: FormData) {
 }
 
 export async function upsertDeliveryZoneAction(formData: FormData) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const admin = await requireAdminSession("catalog:write");
   const id = String(formData.get("id") ?? "").trim() || undefined;
   const name_bn = String(formData.get("name_bn") ?? "").trim();
@@ -328,6 +345,8 @@ export async function upsertDeliveryZoneAction(formData: FormData) {
 }
 
 export async function upsertBannerAction(formData: FormData) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const admin = await requireAdminSession("content:write");
   const id = String(formData.get("id") ?? "").trim() || undefined;
   const placement =
@@ -375,6 +394,8 @@ export async function upsertBannerAction(formData: FormData) {
 }
 
 export async function moderateReviewAction(reviewId: string, approve: boolean) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const admin = await requireAdminSession("content:write");
   (await Repository.moderateReview(reviewId, approve, {
     userId: admin.profile.id,
@@ -386,6 +407,8 @@ export async function moderateReviewAction(reviewId: string, approve: boolean) {
 }
 
 export async function resolveContactMessageAction(messageId: string) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const admin = await requireAdminSession("content:write");
   (await Repository.resolveContactMessage(messageId, {
     userId: admin.profile.id,
@@ -396,6 +419,8 @@ export async function resolveContactMessageAction(messageId: string) {
 }
 
 export async function updateSiteSettingsAction(formData: FormData) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const admin = await requireAdminSession("settings:write");
   (await Repository.updateSiteSettings(
     {
@@ -462,72 +487,96 @@ async function runAdmin(
 }
 
 export async function deleteCategoryAction(id: string) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   return runAdmin("catalog:write", ["/", "/shop", "/admin/categories"], "ক্যাটাগরি মুছে ফেলা হয়েছে", async (a) =>
     (await Repository.deleteCategory(id, a))
   );
 }
 
 export async function toggleCategoryAction(id: string, active: boolean) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   return runAdmin("catalog:write", ["/", "/shop", "/admin/categories"], active ? "ক্যাটাগরি সক্রিয় করা হয়েছে" : "ক্যাটাগরি নিষ্ক্রিয় করা হয়েছে", async (a) =>
     (await Repository.setCategoryActive(id, active, a))
   );
 }
 
 export async function deleteCollectionAction(id: string) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   return runAdmin("content:write", ["/", "/admin/collections"], "কালেকশন মুছে ফেলা হয়েছে", async (a) =>
     (await Repository.deleteSeasonalCollection(id, a))
   );
 }
 
 export async function deleteCouponAction(id: string) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   return runAdmin("catalog:write", ["/admin/promotions"], "কুপন মুছে ফেলা হয়েছে", async (a) =>
     (await Repository.deleteCoupon(id, a))
   );
 }
 
 export async function toggleCouponAction(id: string, active: boolean) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   return runAdmin("catalog:write", ["/admin/promotions"], active ? "কুপন সক্রিয় করা হয়েছে" : "কুপন নিষ্ক্রিয় করা হয়েছে", async (a) =>
     (await Repository.setCouponActive(id, active, a))
   );
 }
 
 export async function deleteDeliveryZoneAction(id: string) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   return runAdmin("catalog:write", ["/cart", "/checkout", "/admin/delivery"], "ডেলিভারি জোন মুছে ফেলা হয়েছে", async (a) =>
     (await Repository.deleteDeliveryZone(id, a))
   );
 }
 
 export async function toggleDeliveryZoneAction(id: string, active: boolean) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   return runAdmin("catalog:write", ["/cart", "/checkout", "/admin/delivery"], active ? "জোন সক্রিয় করা হয়েছে" : "জোন নিষ্ক্রিয় করা হয়েছে", async (a) =>
     (await Repository.setDeliveryZoneActive(id, active, a))
   );
 }
 
 export async function deleteBannerAction(id: string) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   return runAdmin("content:write", ["/", "/admin/content"], "ব্যানার মুছে ফেলা হয়েছে", async (a) =>
     (await Repository.deleteBanner(id, a))
   );
 }
 
 export async function deleteReviewAction(id: string) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   return runAdmin("content:write", ["/", "/admin/content"], "রিভিউ মুছে ফেলা হয়েছে", async (a) =>
     (await Repository.deleteReview(id, a))
   );
 }
 
 export async function deleteContactMessageAction(id: string) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   return runAdmin("content:write", ["/admin/content"], "বার্তা মুছে ফেলা হয়েছে", async (a) =>
     (await Repository.deleteContactMessage(id, a))
   );
 }
 
 export async function updateOrderNoteAction(orderId: string, note: string) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   return runAdmin("orders:write", ["/admin/orders", `/admin/orders/${orderId}`], "অভ্যন্তরীণ নোট সংরক্ষিত হয়েছে", async (a) =>
     (await Repository.updateOrderAdminNote(orderId, note.slice(0, 1000), a))
   );
 }
 
 export async function toggleCustomerActiveAction(userId: string, active: boolean) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   return runAdmin("orders:write", ["/admin/customers", `/admin/customers/${userId}`], active ? "গ্রাহক অ্যাকাউন্ট সক্রিয় করা হয়েছে" : "গ্রাহক অ্যাকাউন্ট স্থগিত করা হয়েছে", async (a) =>
     (await Repository.setCustomerActive(userId, active, a))
   );
@@ -540,6 +589,8 @@ function parseRole(v: unknown): StaffRole | null {
 }
 
 export async function createStaffAction(formData: FormData): Promise<ActionResult> {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const full_name = String(formData.get("full_name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
@@ -560,6 +611,8 @@ export async function updateStaffAction(
   adminId: string,
   patch: { role?: string; is_active?: boolean }
 ): Promise<ActionResult> {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const role = patch.role ? parseRole(patch.role) : undefined;
   if (patch.role && !role) return { ok: false, message: "অবৈধ ভূমিকা" };
   return runAdmin("admin:manage_roles", ["/admin/staff"], "স্টাফ তথ্য আপডেট হয়েছে", async (a) =>

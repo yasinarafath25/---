@@ -7,6 +7,7 @@ import {
   clearUserSessionCookie,
   createUserSessionCookie,
   requireCustomerSession,
+  demoBlocked,
 } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { Repository } from "@/lib/repositories/store";
@@ -117,6 +118,8 @@ export async function logoutAction() {
 }
 
 export async function updateProfileAction(formData: FormData) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const session = await requireCustomerSession();
   const full_name = String(formData.get("full_name") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
@@ -138,6 +141,8 @@ export async function updateProfileAction(formData: FormData) {
 }
 
 export async function changePasswordAction(formData: FormData) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const session = await requireCustomerSession();
   const parsed = passwordChangeSchema.safeParse({
     current_password: formData.get("current_password"),
@@ -166,6 +171,8 @@ export async function changePasswordAction(formData: FormData) {
 }
 
 export async function addCustomerAddressAction(formData: FormData) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const session = await requireCustomerSession();
   const parsed = customerAddressSchema.safeParse({
     label: formData.get("label") || "বাসা",
@@ -195,6 +202,8 @@ export async function addCustomerAddressAction(formData: FormData) {
 }
 
 export async function deleteCustomerAddressAction(addressId: string) {
+  const demo = await demoBlocked();
+  if (demo) return demo;
   const session = await requireCustomerSession();
   (await Repository.deleteCustomerAddress(session.profile.id, addressId));
   revalidatePath("/account");

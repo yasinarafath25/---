@@ -1,3 +1,4 @@
+import { DEMO_BLOCK_MESSAGE, isDemoEmail } from "@/lib/demo";
 import "server-only";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -181,6 +182,10 @@ export async function requireAdminSession(requiredPermission?: string) {
   if (!session || !session.adminRole) {
     redirect("/admin/login");
   }
+  // Every write path asks for a permission — the public demo account gets none.
+  if (requiredPermission && isDemoEmail(session.profile.email)) {
+    throw new Error(DEMO_BLOCK_MESSAGE);
+  }
   if (
     requiredPermission &&
     !roleHasPermission(session.adminRole, requiredPermission)
@@ -193,6 +198,14 @@ export async function requireAdminSession(requiredPermission?: string) {
     profile: session.profile,
     adminRole: session.adminRole,
   };
+}
+
+/** For server actions: a friendly `{ ok: false }` result when the demo account tries to save. */
+export async function demoBlocked(): Promise<{ ok: false; message: string } | null> {
+  const session = await getSessionUser();
+  return session && isDemoEmail(session.profile.email)
+    ? { ok: false, message: DEMO_BLOCK_MESSAGE }
+    : null;
 }
 
 export async function checkAdminPagePermission(requiredPermission: string): Promise<{

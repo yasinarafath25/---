@@ -73,6 +73,7 @@ from a computer that has `src/app/fonts/*.ttf`; `render:build` fetches it before
 |---|---|---|
 | `DATABASE_URL` | **yes** | Neon **pooled** connection string (`-pooler` host) |
 | `DATABASE_URL_UNPOOLED` | **yes** | Neon direct string — used by migrations and seed |
+| `NEXT_PUBLIC_DEMO_ADMIN_EMAIL` / `NEXT_PUBLIC_DEMO_ADMIN_PASSWORD` | no | Public **read-only** demo admin shown on `/admin/login` (sees every page, every save is refused) |
 | `NEXT_PUBLIC_SITE_URL` | **yes** | `https://your-domain` (sitemap, Open Graph, payment callbacks) |
 | `AUTH_SESSION_SECRET` | **yes** | 32+ random characters (Render "Generate") |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | first deploy | creates the first Super Admin (password 10+ characters) |

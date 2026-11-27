@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
+import { DEMO_BLOCK_MESSAGE, isDemoEmail } from "@/lib/demo";
 import { roleHasPermission } from "@/lib/services/ecommerce-engine";
 import { Repository } from "@/lib/repositories/store";
 import {
@@ -28,6 +29,10 @@ export async function GET(request: Request) {
   const session = await getSessionUser();
   if (!session?.adminRole) {
     return NextResponse.json({ ok: false, message: "Unauthorized" }, { status: 401 });
+  }
+  // Exports contain customer data — never for the public demo account.
+  if (isDemoEmail(session.profile.email)) {
+    return NextResponse.json({ ok: false, message: DEMO_BLOCK_MESSAGE }, { status: 403 });
   }
   const url = new URL(request.url);
   const type = url.searchParams.get("type") ?? "orders";

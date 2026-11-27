@@ -8,6 +8,7 @@ import { BrandEmblem } from "@/components/brand/bengali-motifs";
 import { AdminNavLinks, type AdminNavItem } from "@/components/admin/admin-ui";
 import { Repository } from "@/lib/repositories/store";
 import { ADMIN_ROLE_BN } from "@/lib/labels";
+import { DEMO_BLOCK_MESSAGE, isDemoEmail } from "@/lib/demo";
 
 const ADMIN_NAV: Array<{ href: string; label: string; icon: AdminNavItem["icon"]; perm: string | null }> = [
   { href: "/admin", label: "ওভারভিউ", icon: "LayoutDashboard", perm: null },
@@ -119,6 +120,15 @@ export default async function AdminProtectedLayout({
 
       {/* Main Content */}
       <main className="flex-1 p-4 sm:p-7 lg:p-9 overflow-x-auto">
+        {isDemoEmail(admin.profile.email) && (
+          <div
+            role="status"
+            className="no-print mb-5 rounded-lg border border-[#D6A64F] bg-[#FFF3D6] px-4 py-3 text-sm text-[#5A4313]"
+          >
+            <strong className="text-[#8A5A12]">ডেমো মোড</strong> — {DEMO_BLOCK_MESSAGE.replace("ডেমো মোড: ", "")}
+            {" "}বোতাম চাপলে "পরিবর্তন সংরক্ষণ হবে না" বার্তা দেখাবে।
+          </div>
+        )}
         {children}
       </main>
     </div>
